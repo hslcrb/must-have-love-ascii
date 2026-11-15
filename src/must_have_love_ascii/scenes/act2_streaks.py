@@ -1,75 +1,94 @@
-"""Act 2 (3–6 s) — the stars fall as light streaks (별들이 빛줄기를 남기며 하강).
+"""Act 2 (3-6 s): the four stars fall as streaks of light.
 
-Each sparkle lets go and drops under gravity, leaving a tail of characters that
-thins and cools as it lags behind. The fall speeds up (ease-in), which is what
-makes the streak read as a shooting star rather than a slide.
+Each star lets go and drops, speeding up as it goes, and drags a tail behind
+it: the tail is sampled backwards in time from the same motion curve, so it
+curves with the fall instead of sitting beside it. The head stays white hot
+while the far end of the tail cools to ice blue.
 """
 from __future__ import annotations
 
 import numpy as np
 
 from .. import palette
-from ..engine.easing import clamp01, ease_in_cubic, ease_out_cubic
+from ..engine.easing import clamp01
 from ..engine.image import FloatFrame, Grid
 from .act1_stars import Sparkle
 
+TAIL = 46
+DT = 0.0115
+
+
+def fall(p: float) -> float:
+    """Gravity-ish ease: slow release, then a fast drop."""
+    p = clamp01(p)
+    return p ** 2.4
+
+
+def spot_at(s: Sparkle, p: float, target_row: float,
+            drift: float) -> tuple[float, float]:
+    x = s.col + np.sin(p * 3.1 + s.phase) * 3.0 * drift
+    y = s.row + (target_row - s.row) * fall(p)
+    return float(x), float(y)
+
 
 def _tail_char(f: float) -> str:
-    if f > 0.82:
+    if f > 0.84:
         return "+"
-    if f > 0.6:
+    if f > 0.62:
         return "*"
-    if f > 0.4:
+    if f > 0.42:
         return "x"
     if f > 0.22:
         return ":"
     return "."
 
 
-def draw_act2(
-    frame: FloatFrame,
-    grid: Grid,
-    stars: list[Sparkle],
-    t: float,
-    t0: float = 3.0,
-    dur: float = 3.0,
-    target_row: float = 74.0,
-) -> dict:
-    local = clamp01((t - t0) / dur)
+def draw_act2(frame: FloatFrame, grid: Grid, stars: list[Sparkle], t: float,
+              t0: float = 3.0, dur: float = 3.0,
+              target_row: float = 70.0) -> dict:
+    local = (t - t0) / dur
     atlas = grid.atlas
+    cw, ch = atlas.cell_w, atlas.cell_h
     drawn = 0
     for i, s in enumerate(stars):
-        delay = 0.10 * i
+        delay = 0.16 * (i % 4)
         p = clamp01((local - delay) / (1.0 - delay))
-        fall = ease_in_cubic(p)
-        # slight sideways drift so the four streaks do not look parallel-stamped
-        drift = np.sin(p * 3.0 + s.phase) * 2.4
-        col = s.col + drift
-        row = s.row + (target_row - s.row) * fall
-        head_gain = 0.85 * (0.55 + 0.45 * (1.0 - p))
+        if p <= 0.0:
+            continue
+        head_x, head_y = spot_at(s, p, target_row, 1.0)
+        px = grid.cell_x(head_x) + cw / 2
+        py = grid.cell_y(head_y) + ch / 2
 
-        # tail: sample behind the head, cooling off
-        for k in range(0, 44):
-            tp = clamp01(p - k * 0.011)
-            trow = s.row + (target_row - s.row) * ease_in_cubic(tp)
-            tcol = s.col + np.sin(tp * 3.0 + s.phase) * 2.4
-            f = 1.0 - k / 44.0
-            a = head_gain * (0.45 + 0.75 * f) * 0.95
-            if a < 0.03:
+        # tail: the same curve, sampled a little earlier in time
+        prev = (px, py)
+        frame.line((px, py), (px, py), palette.GOLD_WHITE, 0.0)
+        for k in range(1, TAIL):
+            f = 1.0 - k / TAIL
+            tp = clamp01(p - k * DT)
+            tx, ty = spot_at(s, tp, target_row, 1.0)
+            x = grid.cell_x(tx) + cw / 2
+            y = grid.cell_y(ty) + ch / 2
+            frame.line(prev, (x, y), palette.GOLD, 0.045 + 0.05 * f,
+                       width=1.0 + 3.4 * f)
+            prev = (x, y)
+            a = (0.30 + 0.95 * f ** 2) * (0.55 + 0.45 * p)
+            if a < 0.04:
                 continue
-            c = palette.mix(palette.AURORA_ICE, palette.GOLD_WHITE, f)
-            frame.stamp(
-                atlas.mask(_tail_char(f)),
-                grid.cell_x(tcol),
-                grid.cell_y(trow),
-                c,
-                a * (0.6 if k else 1.0),
-            )
+            c = palette.mix(palette.AURORA_ICE, palette.GOLD_WHITE, f ** 1.4)
+            frame.stamp(atlas.mask(_tail_char(f)), int(x - cw // 2),
+                        int(y - ch // 2), c, a)
             drawn += 1
 
-        # head flash + halo
-        frame.disc(grid.cell_x(col) + 4, grid.cell_y(row) + 8, 16.0, palette.GOLD_LIGHT, 0.07 * head_gain, soft=16.0)
-        frame.stamp(atlas.mask("*"), grid.cell_x(col), grid.cell_y(row), palette.GOLD_WHITE, head_gain * 0.95)
+        # head: white core, warm halo, and a couple of sparks beside it
+        hot = 0.75 + 0.55 * (1.0 - p)
+        frame.spot(px, py, 26.0, 26.0, palette.GOLD_LIGHT, 0.30 * hot, 2.2)
+        frame.spot(px, py, 90.0, 90.0, palette.GOLD, 0.05 * hot, 2.8)
+        frame.stamp(atlas.mask("@"), int(px - cw // 2), int(py - ch // 2),
+                    palette.GOLD_WHITE, hot * 1.6)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            frame.stamp(atlas.mask("+"), int(px + dx * cw * 0.8 - cw // 2),
+                        int(py + dy * ch * 0.8 - ch // 2),
+                        palette.GOLD_LIGHT, hot * 0.55)
+            drawn += 1
         drawn += 1
-
-    return {"letters": drawn, "lights": len(stars), "progress": local}
+    return {"letters": drawn, "lights": len(stars), "progress": clamp01(local)}

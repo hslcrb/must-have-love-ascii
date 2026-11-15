@@ -123,6 +123,52 @@ class FloatFrame:
         a = np.clip((r - d) / max(soft, 1e-3), 0.0, 1.0)
         self.buf[y0c:y1c, x0c:x1c] += a[:, :, None] * (as_rgb(color) * gain)
 
+    def spot(self, cx: float, cy: float, rx: float, ry: float | None = None,
+             color: RGB = (1.0, 1.0, 1.0), gain: float = 1.0,
+             power: float = 2.4) -> None:
+        """Elliptical gaussian light. Used for halos and jewel cores."""
+        if gain <= 0 or rx <= 0:
+            return
+        ry = rx if ry is None else ry
+        pad = 1.8
+        x0 = max(0, int(cx - rx * pad))
+        x1 = min(self.width, int(cx + rx * pad) + 1)
+        y0 = max(0, int(cy - ry * pad))
+        y1 = min(self.height, int(cy + ry * pad) + 1)
+        if x1 <= x0 or y1 <= y0:
+            return
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        d = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
+        a = np.exp(-power * d)
+        self.buf[y0:y1, x0:x1] += a[:, :, None] * (as_rgb(color) * gain)
+
+    def polygon(self, points, color: RGB, gain: float = 1.0,
+                outline: float = 0.0) -> None:
+        """Filled polygon with an optional stroked outline, both anti-aliased."""
+        if gain <= 0 or len(points) < 3:
+            return
+        xs = [p[0] for p in points]
+        ys = [p[1] for p in points]
+        x0 = max(0, int(min(xs)) - 3)
+        x1 = min(self.width, int(max(xs)) + 4)
+        y0 = max(0, int(min(ys)) - 3)
+        y1 = min(self.height, int(max(ys)) + 4)
+        if x1 <= x0 or y1 <= y0:
+            return
+        ss = 2
+        size = ((x1 - x0) * ss, (y1 - y0) * ss)
+        img = Image.new("L", size, 0)
+        d = ImageDraw.Draw(img)
+        poly = [((x - x0) * ss, (y - y0) * ss) for x, y in points]
+        d.polygon(poly, fill=255)
+        img = img.resize((x1 - x0, y1 - y0), Image.LANCZOS)
+        mask = np.asarray(img, dtype=np.float32) / 255.0
+        self.buf[y0:y1, x0:x1] += mask[:, :, None] * (as_rgb(color) * gain)
+        if outline > 0:
+            closed = points + [points[0]]
+            for i in range(len(closed) - 1):
+                self.line(closed[i], closed[i + 1], color, outline, width=2.0)
+
     def line(self, p0, p1, color: RGB, gain: float = 1.0, width: float = 1.0) -> None:
         """Anti-aliased capsule from p0 to p1 (float mm-free pixel space)."""
         (x0, y0), (x1, y1) = p0, p1

@@ -1,10 +1,9 @@
-"""Act 3 (6–11 s) — the S-curve of brightening light.
+"""Act 3 (6-11 s): a golden comet draws an S and the light grows.
 
-The four streaks have landed; now a single ribbon of light runs along an S-shaped
-path across the frame. Its head travels on easeInOut (slow out of the corner,
-quick through the bend, slow into the last turn) and the whole ribbon brightens
-as it goes — 밝아지는 easeInOut 빛 흐름. By the end the path is fully lit and the
-light pools at the centre, ready to bloom into the tree.
+One ribbon of royal gold runs an S curve across the frame. Its head travels on
+easeInOutCubic, slow out of the first corner, quick through the bend, slow into
+the last turn, and the whole ribbon brightens as it goes, so by the end the
+path is fully lit and the light pools at the centre for the tree to grow from.
 """
 from __future__ import annotations
 
@@ -16,92 +15,134 @@ from .. import palette
 from ..engine.easing import clamp01, ease_in_out_cubic, ease_out_cubic
 from ..engine.image import FloatFrame, Grid
 
-SAMPLES = 320
+SAMPLES = 360
 
 
 def s_curve(width: int, height: int, samples: int = SAMPLES) -> np.ndarray:
     """One full sine period across the frame: an unmistakable S."""
     u = np.linspace(0.0, 1.0, samples, dtype=np.float32)
-    margin = width * 0.10
+    margin = width * 0.115
     x = margin + (width - 2 * margin) * u
-    y = height * 0.52 - height * 0.30 * np.sin(u * math.tau - 0.35)
+    y = height * 0.54 - height * 0.29 * np.sin(u * math.tau - 0.35)
     return np.stack([x, y], axis=1)
 
 
 def _char_for(b: float) -> str:
-    if b > 0.86:
+    if b > 1.25:
         return "@"
-    if b > 0.66:
+    if b > 0.95:
         return "#"
-    if b > 0.5:
+    if b > 0.70:
         return "*"
-    if b > 0.34:
+    if b > 0.46:
         return "+"
-    if b > 0.2:
+    if b > 0.26:
         return ":"
     return "."
 
 
-def draw_act3(
-    frame: FloatFrame,
-    grid: Grid,
-    t: float,
-    t0: float = 6.0,
-    dur: float = 5.0,
-    brightness: float = 1.0,
-) -> dict:
+def ghost_ribbon(frame: FloatFrame, grid: Grid, t: float,
+                 gain: float = 0.35) -> int:
+    """The S still glowing faintly while the tree comes up."""
+    if gain <= 0:
+        return 0
+    atlas = grid.atlas
+    cw, ch = atlas.cell_w, atlas.cell_h
+    path = s_curve(frame.width, frame.height)
+    drawn = 0
+    for i in range(0, len(path), 2):
+        x, y = path[i]
+        a = gain * (0.35 + 0.65 * (i / len(path)))
+        gx = int(x) // cw
+        gy = int(y) // ch
+        frame.stamp(atlas.mask(_char_for(a * 4.0)), gx * cw, gy * ch,
+                    palette.GOLD_LIGHT, a)
+        drawn += 1
+    return drawn
+
+
+def draw_act3(frame: FloatFrame, grid: Grid, t: float, t0: float = 6.0,
+              dur: float = 5.0, brightness: float = 1.0) -> dict:
     local = clamp01((t - t0) / dur)
     eased = ease_in_out_cubic(local)
     path = s_curve(frame.width, frame.height)
     atlas = grid.atlas
+    cw, ch = atlas.cell_w, atlas.cell_h
     drawn = 0
 
     head = eased * (len(path) - 1)
-    seen: set[tuple[int, int]] = set()
-    # the ribbon keeps its light: already-travelled path glows behind the head
-    for i in range(0, int(head) + 1):
+    head_i = int(head)
+
+    # the ribbon: already travelled path keeps its light, brightest at the head
+    for i in range(0, head_i + 1):
         f = i / (len(path) - 1)
-        travelled = 1.0 - (head - i) / max(1.0, head)
-        energy = (0.30 + 0.95 * eased) * (0.40 + 0.70 * travelled)
+        behind = (head - i) / max(1.0, head)
+        energy = (0.62 + 1.05 * eased) * (0.60 + 0.50 * (1.0 - behind))
         amp = energy * brightness
-        if amp < 0.04:
+        if amp < 0.05:
             continue
         x, y = path[i]
-        col = palette.mix(palette.GOLD, palette.GOLD_WHITE, min(1.0, 0.10 + energy * 0.8))
-        gx, gy = int(x) // grid.atlas.cell_w, int(y) // grid.atlas.cell_h
-        if (gx, gy) in seen:
-            continue
-        seen.add((gx, gy))
-        frame.stamp(atlas.mask(_char_for(amp)), int(x), int(y), col, amp * 1.35)
+        if i > 0:
+            px, py = path[i - 1]
+            frame.line((px, py), (x, y), palette.GOLD,
+                       0.10 + 0.10 * energy, width=2.0 + 4.0 * energy)
+        gx = int(x) // cw
+        gy = int(y) // ch
+        col = palette.mix(palette.GOLD, palette.GOLD_LIGHT,
+                          min(1.0, 0.10 + energy * 0.55))
+        frame.stamp(atlas.mask(_char_for(amp * 1.25)), gx * cw, gy * ch,
+                    col, amp * 1.45)
         drawn += 1
 
-    # comet tail + head
-    head_i = int(head)
-    for k in range(0, 26):
-        idx = head_i - k * 3
+    # comet head: white core, four short spikes, warm halo
+    hx, hy = path[head_i]
+    core = brightness * (0.75 + 1.25 * eased)
+    frame.spot(hx, hy, 130.0, 130.0, palette.GOLD, 0.10 * core, 2.8)
+    frame.spot(hx, hy, 34.0, 34.0, palette.GOLD_WHITE, 0.34 * core, 2.0)
+    frame.stamp(atlas.mask("@"), int(hx) - cw // 2, int(hy) - ch // 2,
+                palette.GOLD_WHITE, core * 1.7)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for k in (1, 2, 3):
+            a = core * (0.55 / k)
+            frame.stamp(atlas.mask("+" if k < 3 else "."),
+                        int(hx + dx * cw * k) - cw // 2,
+                        int(hy + dy * ch * k) - ch // 2,
+                        palette.GOLD_LIGHT, a)
+            drawn += 1
+
+    # sparks shed along the last stretch of the ribbon
+    for k in range(1, 22):
+        idx = head_i - k * 5
         if idx < 0:
             break
-        f = 1.0 - k / 26.0
         x, y = path[idx]
-        amp = brightness * (0.5 + 1.0 * eased) * f * f
-        frame.stamp(atlas.mask(_char_for(amp)), int(x), int(y), palette.mix(palette.GOLD_LIGHT, palette.GOLD_WHITE, f), amp * 1.2)
-        drawn += 1
+        side = 1.0 if k % 2 else -1.0
+        sx = x + side * (6.0 + 2.2 * k)
+        sy = y + 4.0 + 1.6 * k
+        a = brightness * (0.42 - k * 0.016)
+        if a > 0.03:
+            frame.stamp(atlas.mask("." if k % 3 else "+"),
+                        int(sx) - cw // 2, int(sy) - ch // 2,
+                        palette.GOLD_LIGHT, a)
+            drawn += 1
 
-    if 0 <= head_i < len(path):
-        x, y = path[head_i]
-        core = brightness * (0.6 + 1.35 * eased)
-        frame.disc(x, y + 6, 20.0 + 14.0 * eased, palette.GOLD_LIGHT, 0.08 * core, soft=20.0 + 14.0 * eased)
-        frame.stamp(atlas.mask("*"), int(x), int(y), palette.GOLD_WHITE, core * 0.9)
-        drawn += 1
-
-    # the light gathers at the centre for the hand-over to the tree
-    gather = ease_out_cubic(clamp01((local - 0.80) / 0.20))
+    # the light gathers at the base for the hand-over to the tree
+    gather = ease_out_cubic(clamp01((local - 0.74) / 0.26))
     if gather > 0:
-        cx, cy = frame.width * 0.5, frame.height * 0.72
-        frame.disc(cx, cy, 90.0 + 220.0 * gather, palette.GOLD, 0.18 * gather, soft=180.0)
-        for r in range(3, 16):
-            a = gather * (1.0 - r / 16.0) * 0.8
-            frame.stamp(atlas.mask(_char_for(a)), int(cx - r * 6), int(cy), palette.GOLD_WHITE, a)
-            frame.stamp(atlas.mask(_char_for(a)), int(cx + r * 6), int(cy), palette.GOLD_WHITE, a)
+        cx, cy = frame.width * 0.5, frame.height * 0.90
+        frame.spot(cx, cy, 340.0 * gather, 110.0 * gather, palette.GOLD,
+                   0.20 * gather, 2.4)
+        frame.spot(cx, cy - 10, 150.0 * gather, 60.0 * gather,
+                   palette.GOLD_LIGHT, 0.16 * gather, 2.0)
+        for k in range(26):
+            ang = k * 2.399
+            rr = 30.0 + 240.0 * ((k * 0.37) % 1.0) * gather
+            rise = 210.0 * gather * ((k * 0.61) % 1.0)
+            a = gather * (0.55 - 0.30 * (k % 5) / 5.0)
+            frame.stamp(atlas.mask("+" if k % 3 else "."),
+                        int(cx + math.cos(ang) * rr) - cw // 2,
+                        int(cy - rise) - ch // 2, palette.GOLD_WHITE, a)
+            drawn += 1
 
-    return {"letters": drawn, "lights": 1, "progress": local, "eased": eased}
+    return {"letters": drawn, "lights": 1, "progress": local,
+            "eased": eased}

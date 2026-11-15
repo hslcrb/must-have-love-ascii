@@ -1,34 +1,36 @@
-"""The frame machine: draws one 1080x1920 frame at time t, and streams the video out.
+"""The frame machine: draws one 1080x1920 frame at time t, and streams video.
 
 Per frame:
-    1. background (sky / aurora)            — pixels, not characters
-    2. characters                            — additive glyph layer, HDR
-    3. bloom                                 — the halo that turns glyphs into light
-    4. tone map + vignette                   — the only place highlights clip
-    5. editor panel                          — real source code underneath
-    6. overlays                              — handle, telemetry, clock, credit
+    1. background (night sky, aurora, bokeh orbs)
+    2. characters (additive glyph layer, HDR)
+    3. bloom (the halo that turns glyphs into light)
+    4. tone map and vignette (the only place highlights clip)
+    5. editor panel (real source code underneath)
+    6. overlays (handle, telemetry, clock, credit)
 """
 from __future__ import annotations
 
 import os
 import shutil
 import subprocess
-import sys
 import time
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from . import audio_synth, fonts, palette, ui
-from .code_panel import CodePanel, SourceIndex
 from .ascii_lyrics import TextRaster
-from .engine import FloatFrame, GlyphAtlas, Grid, clamp01, ease_out_cubic, fade_window, multi_bloom, smoothstep
+from .code_panel import CodePanel, SourceIndex
+from .engine import (FloatFrame, GlyphAtlas, Grid, clamp01, ease_out_cubic,
+                     multi_bloom, smoothstep)
 from .scenes import act1_stars, act2_streaks, act3_scurve, act4_tree, act5_lyrics
 from .scenes.sky import Sky, StarField
 from .timeline import DURATION, cue_at, moment, stage_at
 
 REPO_ROOT = fonts.REPO_ROOT
+LYRIC_START = 19.0
+LYRIC_END = 37.0
 
 
 def ffmpeg_exe() -> str:
@@ -43,7 +45,7 @@ def ffmpeg_exe() -> str:
         found = shutil.which("ffmpeg")
         if found:
             return found
-    raise RuntimeError("ffmpeg not found: install ffmpeg or `pip install imageio-ffmpeg`")
+    raise RuntimeError("ffmpeg not found: install ffmpeg or pip install imageio-ffmpeg")
 
 
 class Renderer:
@@ -58,7 +60,7 @@ class Renderer:
         seed: int = 11,
         lyrics_path: str | Path | None = None,
         font_size: int = 13,
-        lyric_font_size: int = 10,
+        lyric_font_size: int = 9,
         handle: str = "@the_yunseul.kr · Rheehose",
         show_ui: bool = True,
         bloom_scale: float = 1.0,
@@ -75,35 +77,34 @@ class Renderer:
         self.bloom_scale = bloom_scale
         self.exposure = exposure
 
-        # --- character grids (coarse for the art, fine for the lyrics) -----
+        # character grids: coarse for the art, fine for lyrics and the star
         self.atlas = GlyphAtlas(fonts.mono_font(font_size))
         self.grid = Grid.for_region(self.atlas, width, art_height)
         self.fine_atlas = GlyphAtlas(fonts.mono_font(lyric_font_size))
         self.fine_grid = Grid.for_region(self.fine_atlas, width, art_height)
 
-        # --- content ------------------------------------------------------
         rng = np.random.default_rng(seed)
         self.sky = Sky(width, art_height, seed=seed)
-        self.field = StarField(self.grid, rng, count=340)
+        self.field = StarField(self.grid, rng, count=640, bright=95)
         self.sparkles = act1_stars.build_sparkles()
         self.tree = act4_tree.build_tree(seed=seed)
-        lyr = Path(lyrics_path) if lyrics_path else REPO_ROOT / "lyrics" / "must_have_love.txt"
-        self.sheet = act5_lyrics.LyricSheet.load(lyr) if lyr.exists() else act5_lyrics.LyricSheet([])
-        self.raster = TextRaster(self.fine_grid, str(fonts.display_font_path()), ramp=palette.RAMP_LYRIC)
+        lyr = Path(lyrics_path) if lyrics_path else (
+            REPO_ROOT / "lyrics" / "must_have_love.txt")
+        self.sheet = (act5_lyrics.LyricSheet.load(lyr) if lyr.exists()
+                      else act5_lyrics.LyricSheet([]))
+        self.raster = TextRaster(self.fine_grid, str(fonts.display_font_path()),
+                                 ramp=palette.RAMP_LYRIC)
 
-        # --- UI -----------------------------------------------------------
         self.panel = CodePanel(
             SourceIndex(REPO_ROOT),
-            fonts.mono_font(15),
+            fonts.mono_font(17),
             width=width,
             height=height - art_height,
             top=art_height,
-            line_h=24,
+            line_h=26,
             fps=fps,
         )
 
-    # ------------------------------------------------------------------
-    # one frame
     # ------------------------------------------------------------------
     def frame(self, t: float) -> Image.Image:
         m = moment(t)
@@ -112,103 +113,121 @@ class Renderer:
         aurora = 0.0
         gold_bg = 0.0
         wheel = 0.0
-        field_gain = 0.55
+        bokeh = 0.30
+        field_gain = 0.62
 
         if m.key == "stars":
-            tele["letters"] += self.field.draw(art, self.grid, t, gain=field_gain)
+            tele["letters"] += self.field.draw(art, self.grid, t,
+                                               gain=field_gain)
             r = act1_stars.draw_act1(art, self.grid, self.sparkles, t)
             tele["letters"] += r["letters"]
             tele["lights"] = r["lights"]
-            aurora, wheel = 0.0, 0.0
+            bokeh = 0.34
 
         elif m.key == "streaks":
-            tele["letters"] += self.field.draw(art, self.grid, t, gain=field_gain * 0.85)
+            tele["letters"] += self.field.draw(art, self.grid, t,
+                                               gain=field_gain * 0.9)
             r = act2_streaks.draw_act2(art, self.grid, self.sparkles, t)
             tele["letters"] += r["letters"]
             tele["lights"] = r["lights"]
+            aurora = 0.10
+            bokeh = 0.45
 
         elif m.key == "scurve":
-            tele["letters"] += self.field.draw(art, self.grid, t, gain=field_gain * 0.8)
+            tele["letters"] += self.field.draw(art, self.grid, t,
+                                               gain=field_gain * 0.85)
             r = act3_scurve.draw_act3(art, self.grid, t)
             tele["letters"] += r["letters"]
-            aurora = 0.12 * m.progress
-            wheel = 0.08 * m.progress
+            aurora = 0.10 + 0.18 * m.progress
+            gold_bg = 0.10 * m.progress
+            wheel = 0.10 + 0.10 * m.progress
+            bokeh = 0.55
 
         elif m.key == "tree":
-            tele["letters"] += self.field.draw(art, self.grid, t, gain=field_gain * 0.7)
-            grow = ease_out_cubic(clamp01(m.local / 4.2))
-            gold_amt = smoothstep(2.6, 6.2, m.local)
-            aurora = 0.55 * smoothstep(3.0, 7.2, m.local)
-            gold_bg = 0.35 * smoothstep(2.2, 5.0, m.local)
-            wheel = 0.30 + 0.05 * m.local
-            # 흐려짐: a soft bloom pools around the tree before the gold settles
-            soft = fade_window(m.local, 3.0, 9.5, fade=1.4) * 0.9
-            act4_tree.soft_glow(art, t, soft)
+            tele["letters"] += self.field.draw(art, self.grid, t,
+                                               gain=field_gain * 0.75)
+            grow = ease_out_cubic(clamp01(m.local / 4.0))
+            gold_amt = smoothstep(2.2, 6.0, m.local)
+            aurora = 0.22 + 0.40 * smoothstep(1.6, 6.8, m.local)
+            ghost = 1.0 - smoothstep(0.0, 1.8, m.local)
+            tele["letters"] += act3_scurve.ghost_ribbon(
+                art, self.grid, t, gain=0.40 * ghost)
+            gold_bg = 0.55 * smoothstep(1.8, 5.2, m.local)
+            bokeh = 0.55 + 0.55 * smoothstep(1.5, 5.5, m.local)
+            wheel = 0.26 + 0.05 * m.local
+            soft = 0.45 * smoothstep(2.6, 6.4, m.local)
+            act4_tree.soft_glow(art, t, soft, center=(540.0, 760.0))
+            act4_tree.ground_light(art, t, 0.6 * smoothstep(1.0, 4.0, m.local))
             r = act4_tree.draw_tree(
                 art, self.grid, self.tree, t,
-                yaw=0.35 + m.local * 0.30,
+                yaw=0.30 + m.local * 0.26,
                 grow=grow,
                 gold=gold_amt,
-                center=(540.0, 1005.0),
-                focal=1400.0,
-                scale=0.95,
+                center=(540.0, 1120.0),
+                focal=1500.0,
+                scale=0.84,
+                topper_grid=self.fine_grid,
             )
             tele["letters"] += r["letters"] + act4_tree.light_rain(
-                art, self.grid, t, top_row=58, count=240,
-                gain=0.35 * smoothstep(3.0, 6.0, m.local),
-            )
+                art, self.grid, t, top_row=60, count=260,
+                gain=0.30 * smoothstep(2.4, 5.0, m.local))
             tele["rotation"] = r["rotation"]
             tele["lights"] = int((self.tree.kind > 0).sum())
 
         elif m.key == "lyrics":
-            aurora = 0.55
-            gold_bg = 0.34
-            wheel = 0.55
+            aurora = 0.86
+            gold_bg = 0.42
+            wheel = 0.50
+            bokeh = 1.0
             tele["letters"] += self.field.draw(art, self.grid, t, gain=0.35)
             r = act4_tree.draw_tree(
                 art, self.grid, self.tree, t,
-                yaw=0.35 + (t - 11.0) * 0.16,
+                yaw=0.30 + (t - 11.0) * 0.15,
                 grow=1.0,
-                gold=0.8,
-                gain=0.42,
-                center=(540.0, 600.0),
-                focal=1400.0,
-                scale=0.52,
+                gold=0.85,
+                gain=0.40,
+                center=(540.0, 620.0),
+                focal=1500.0,
+                scale=0.46,
             )
             tele["rotation"] = r["rotation"]
             tele["lights"] = int((self.tree.kind > 0).sum())
-            tele["letters"] += act4_tree.light_rain(art, self.grid, t, top_row=34, count=140, gain=0.22)
+            tele["letters"] += act4_tree.light_rain(
+                art, self.grid, t, top_row=34, count=150, gain=0.18)
             tele["letters"] += self._draw_lyrics(art, m.local)
 
         else:  # outro
-            aurora = 0.92
-            gold_bg = 0.45
+            aurora = 1.0
+            gold_bg = 0.5
             wheel = 0.62
-            tele["letters"] += self.field.draw(art, self.grid, t, gain=0.4)
+            bokeh = 1.15
+            tele["letters"] += self.field.draw(art, self.grid, t, gain=0.45)
             r = act4_tree.draw_tree(
                 art, self.grid, self.tree, t,
-                yaw=0.35 + (t - 11.0) * 0.16,
+                yaw=0.30 + (t - 11.0) * 0.15,
                 grow=1.0,
                 gold=0.9,
-                gain=0.62,
-                center=(540.0, 480.0),
-                focal=1400.0,
-                scale=0.42,
+                gain=0.5,
+                center=(540.0, 470.0),
+                focal=1500.0,
+                scale=0.38,
             )
             tele["letters"] += r["letters"]
             tele["rotation"] = r["rotation"]
             tele["lights"] = int((self.tree.kind > 0).sum())
-            title_gain = smoothstep(0.0, 1.4, m.local)
+            title_gain = smoothstep(0.1, 1.5, m.local)
             res = act5_lyrics.draw_title(
-                art, self.fine_grid, self.raster, "MUST HAVE LOVE",
-                t, gain=2.0 * title_gain, center_y=760, size=132,
+                art, self.fine_grid, self.raster,
+                ["MUST HAVE", "LOVE"],
+                t, gain=1.0 * title_gain, center_y=880, effect="sparkle",
             )
             tele["letters"] += res["letters"]
 
-        # --- light -------------------------------------------------------
-        bg = self.sky.background(t, aurora=aurora, gold=gold_bg, wheel_pos=wheel)
-        glow = multi_bloom(art.buf) * (0.60 * self.bloom_scale)
-        hdr = bg + art.buf + glow * 0.95
+        # light: background, characters, halo, tone map
+        bg = self.sky.background(t, aurora=aurora, gold=gold_bg,
+                                 wheel_pos=wheel, bokeh=bokeh)
+        glow = multi_bloom(art.buf) * (0.62 * self.bloom_scale)
+        hdr = bg + art.buf + glow
         hdr *= self.sky.vignette
         tone = np.clip(1.0 - np.exp(-hdr * self.exposure), 0.0, 1.0) ** 1.02
         art_img = Image.fromarray((tone * 255.0 + 0.5).astype(np.uint8), "RGB")
@@ -235,11 +254,13 @@ class Renderer:
                 fps=self.fps,
                 gain=0.9 * fade,
             )
-            credit_gain = smoothstep(18.5, 20.5, t) * (1.0 - smoothstep(36.0, 37.0, t))
+            credit_gain = smoothstep(18.8, 20.4, t) * (1.0 - smoothstep(36.2, 37.0, t))
             if credit_gain > 0:
-                ui.draw_credit(canvas, "SG 워너비 × 브라운아이드걸스 · Must Have Love", y=1150, gain=credit_gain)
+                ui.draw_credit(canvas, "SG 워너비 × 브라운아이드걸스 · Must Have Love",
+                               y=1168, gain=credit_gain)
             if fade < 1.0:
-                canvas = Image.blend(Image.new("RGB", canvas.size, (0, 0, 0)), canvas, fade)
+                canvas = Image.blend(Image.new("RGB", canvas.size, (0, 0, 0)),
+                                     canvas, fade)
         return canvas
 
     # ------------------------------------------------------------------
@@ -248,15 +269,14 @@ class Renderer:
         blocks = self.sheet.blocks
         if not blocks:
             return 0
-        start, end = 19.0, 36.6
-        span = (end - start) / len(blocks)
+        span = (LYRIC_END - LYRIC_START) / len(blocks)
         idx = min(len(blocks) - 1, int(local / span))
         t_local = local - idx * span
         block = blocks[idx]
         r = act5_lyrics.draw_block(
-            art, self.fine_grid, self.raster, block, 19.0 + local,
-            t_local=t_local, dur=span, top=700, gain=1.0,
-            fade_in=0.85, fade_out=0.55,
+            art, self.fine_grid, self.raster, block, LYRIC_START + local,
+            t_local=t_local, dur=span, top=860, gain=1.0,
+            fade_in=0.9, fade_out=0.6,
         )
         return r.get("letters", 0)
 
@@ -294,17 +314,19 @@ class Renderer:
 
         cmd = [
             ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error",
-            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{self.width}x{self.height}",
-            "-r", str(self.fps), "-i", "-",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
+            f"{self.width}x{self.height}", "-r", str(self.fps), "-i", "-",
         ]
         if audio_path is not None:
             cmd += ["-ss", f"{start:.3f}", "-i", str(audio_path),
                     "-c:a", "aac", "-b:a", "192k", "-shortest"]
         else:
             cmd += ["-an"]
-        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
-                "-movflags", "+faststart", str(out)]
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.PIPE)
         t0 = time.time()
         try:
             for i in range(n_frames):
@@ -316,8 +338,8 @@ class Renderer:
                     elapsed = time.time() - t0
                     eta = elapsed / max(done, 1e-6) - elapsed
                     print(
-                        f"\r  rendering {done*100:5.1f}%  frame {i+1}/{n_frames}  "
-                        f"t={t:5.2f}s  elapsed {elapsed:5.0f}s  eta {eta:5.0f}s",
+                        f"\r  rendering {done*100:5.1f}%  frame {i+1}/{n_frames}"
+                        f"  t={t:5.2f}s  elapsed {elapsed:5.0f}s  eta {eta:5.0f}s",
                         end="", flush=True,
                     )
             if progress:

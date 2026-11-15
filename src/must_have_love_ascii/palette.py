@@ -50,6 +50,14 @@ BAUBLE_SILVER = hex_rgb("#dfe9f5")
 BAUBLE_BLUE = hex_rgb("#4d8dff")
 BAUBLE_PINK = hex_rgb("#ff6fc8")
 
+#: jewel tones: the ornaments read as cut stones, not painted dots
+RUBY = hex_rgb("#ff2f5e")
+EMERALD = hex_rgb("#2effa8")
+SAPPHIRE = hex_rgb("#4d7dff")
+AMETHYST = hex_rgb("#b07dff")
+TOPAZ = hex_rgb("#ffb020")
+PEARL = hex_rgb("#fff4d6")
+
 TRUNK = hex_rgb("#6b4525")
 TRUNK_DARK = hex_rgb("#3a2413")
 
@@ -62,6 +70,8 @@ GOLD_ROSE = hex_rgb("#ffb37a")
 
 # ---------------------------------------------------------------- iridescent sky
 AURORA_TEAL = hex_rgb("#1de3c2")
+AURORA_JADE = hex_rgb("#12c98a")
+AURORA_SKY = hex_rgb("#5fb4ff")
 AURORA_GREEN = hex_rgb("#46e08a")
 AURORA_ICE = hex_rgb("#7fd8ff")
 AURORA_VIOLET = hex_rgb("#8b6bff")
@@ -99,4 +109,7 @@ def temperature(k: float) -> RGB:
 RAMP_SOFT = " .'\",:;~+*o#@"
 RAMP_PINE = " .`:;irsxXA2S3h5H9GB&@"
 RAMP_DENSE = " .,:;-=+*#%@" + "░▒▓█"
-RAMP_LYRIC = " .':-=+*oxX#%@" + "░▒▓"
+#: lyrics read best with a block-heavy ramp: strokes stay strokes
+RAMP_LYRIC = " .'`:;~+*#%" + "░▒▓█"
+#: the star topper is drawn from its own polygon, so it wants solid shades
+RAMP_STAR = " .:-+x*#%@" + "▓█"

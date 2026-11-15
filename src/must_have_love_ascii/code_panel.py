@@ -151,7 +151,11 @@ class SourceIndex:
 
 
 class CodePanel:
-    """Draws the editor band at the bottom of the frame."""
+    """Draws the editor band at the bottom of the frame.
+
+    The font is chosen so the widest visible line still ends at least
+    ``right_pad`` pixels before the right edge: no source line can be cut off.
+    """
 
     def __init__(
         self,
@@ -163,22 +167,50 @@ class CodePanel:
         top: int = 1215,
         line_h: int = 24,
         pad_x: int = 22,
+        right_pad: int = 18,
         fps: int = 30,
     ):
         self.index = index
         self.font = font
+        self.base_size = font.size
         self.width = width
         self.height = height
         self.top = top
         self.line_h = line_h
         self.pad_x = pad_x
+        self.right_pad = right_pad
         self.fps = fps
-        self.header_h = 38
+        self.header_h = 40
         self.status_h = 28
         self.body_top = top + self.header_h
         self.body_h = height - self.header_h - self.status_h
         self.visible_lines = self.body_h // line_h
         self._total = 0
+        self._fonts: dict[int, ImageFont.FreeTypeFont] = {self.base_size: font}
+
+    def _font(self, size: int) -> ImageFont.FreeTypeFont:
+        f = self._fonts.get(size)
+        if f is None:
+            path = Path(getattr(self.font, "path", "") or "")
+            try:
+                f = ImageFont.truetype(str(path), size)
+            except OSError:
+                f = self.font
+            self._fonts[size] = f
+        return f
+
+    def _fit(self, lines: list[str], first: int, last: int) -> ImageFont.FreeTypeFont:
+        """Largest font size at which the widest of these lines fits."""
+        width = max((self.font.getlength(lines[i].replace("\t", "    "))
+                     for i in range(first, min(last, len(lines)))),
+                    default=0.0)
+        avail = self.width - self.pad_x - self.right_pad - 58
+        if width <= 0 or self.font.getlength("0") <= 0:
+            return self.font
+        if width < avail * 0.92:
+            return self.font
+        size = int(self.base_size * avail / max(width, 1.0))
+        return self._font(max(10, min(self.base_size, size)))
 
     # ------------------------------------------------------------------
     def _scroll_for(self, cursor: int, start: int, end: int) -> int:
@@ -197,7 +229,8 @@ class CodePanel:
 
         d.rectangle([0, y0, self.width, y0 + self.height], fill=BG)
         for i in range(3):
-            d.line([(0, y0 - 1 - i), (self.width, y0 - 1 - i)], fill=(18 + i * 7, 22 + i * 7, 26 + i * 7))
+            d.line([(0, y0 - 1 - i), (self.width, y0 - 1 - i)],
+                   fill=(18 + i * 7, 22 + i * 7, 26 + i * 7))
 
         lines = self.index.lines(cue.file)
         start, end = self.index.span(cue.file, cue.symbol)
@@ -205,26 +238,29 @@ class CodePanel:
 
         p = 0.0 if cue.end <= cue.start else min(1.0, max(0.0, (t - cue.start) / (cue.end - cue.start)))
         cursor = start + int(round(p * max(0, (end - start))))
+        scroll = self._scroll_for(cursor, start, end)
+        font = self._fit(lines, scroll, scroll + self.visible_lines)
 
-        # --- header:  file.py   >>>   call(args)   ● running · 30 fps ----
+        # header:  file.py   >>>   call(args)   ● running · 30 fps
         d.rectangle([0, y0, self.width, y0 + self.header_h], fill=TAB_BG)
         x = self.pad_x
         name = Path(cue.file).name
         name_font = self._font_bold()
-        d.text((x, y0 + 10), name, font=name_font, fill=TAB_TEXT)
+        d.text((x, y0 + 11), name, font=name_font, fill=TAB_TEXT)
         x += name_font.getlength(name) + 18
-        d.text((x, y0 + 10), ">>>", font=self.font, fill=(120, 128, 140))
+        d.text((x, y0 + 11), ">>>", font=self.font, fill=(120, 128, 140))
         x += self.font.getlength(">>>") + 14
         call = cue.call or f"{cue.symbol or 'main'}()"
-        d.text((x, y0 + 10), call, font=self.font, fill=CALLOUT)
+        d.text((x, y0 + 11), call, font=self.font, fill=CALLOUT)
         status = f"● running · {self.fps} fps"
-        d.text((self.width - self.font.getlength(status) - self.pad_x, y0 + 10), status,
-               font=self.font, fill=DOT_GREEN)
-        d.line([(0, y0 + self.header_h - 1), (self.width, y0 + self.header_h - 1)], fill=(28, 40, 40))
+        d.text((self.width - self.font.getlength(status) - self.pad_x, y0 + 11),
+               status, font=self.font, fill=DOT_GREEN)
+        d.line([(0, y0 + self.header_h - 1), (self.width, y0 + self.header_h - 1)],
+               fill=(28, 40, 40))
 
-        # --- code body -------------------------------------------------
-        scroll = self._scroll_for(cursor, start, end)
-        gutter = 18 + int(self.font.getlength("0") * max(3, len(str(self._total))))
+        # code body
+        gutter = 18 + int(font.getlength("0") * max(3, len(str(self._total))))
+        tx = gutter + 12
         for row in range(self.visible_lines):
             ln = scroll + row
             if ln >= self._total:
@@ -239,21 +275,25 @@ class CodePanel:
                 d.rectangle([0, y, 3, y + self.line_h], fill=ACTIVE_BORDER)
 
             num = f"{ln + 1:>4}"
-            d.text((gutter - 10 - self.font.getlength(num), y + 4), num, font=self.font,
+            d.text((gutter - 10 - font.getlength(num), y + 4), num, font=font,
                    fill=LINE_NO_ACTIVE if active else LINE_NO)
 
-            tx = gutter + 10
             for text, colour in highlight(lines[ln].replace("\t", "    ")):
-                d.text((tx, y + 4), text, font=self.font, fill=colour)
-                tx += self.font.getlength(text)
+                d.text((tx, y + 4), text, font=font, fill=colour)
+                tx += font.getlength(text)
+            tx = gutter + 12
 
-        # --- status bar ------------------------------------------------
+        # status bar
         sy = y0 + self.height - self.status_h
         d.rectangle([0, sy, self.width, sy + self.status_h], fill=STATUS_BG)
-        left = f"  {telemetry.get('stage', '')}    solve {telemetry.get('solve', 0.0):.1f}°    built {telemetry.get('built', 0):.0f}%"
-        right = f"Ln {cursor + 1}, Col {telemetry.get('col', 1)}    UTF-8    Python 3.12    {self.fps} fps  "
+        left = (f"  {telemetry.get('stage', '')}    "
+                f"solve {telemetry.get('solve', 0.0):.1f}°    "
+                f"built {telemetry.get('built', 0):.0f}%")
+        right = (f"Ln {cursor + 1}, Col {telemetry.get('col', 1)}    UTF-8    "
+                 f"Python 3.12    {self.fps} fps  ")
         d.text((6, sy + 5), left, font=self.font, fill=STATUS_TEXT)
-        d.text((self.width - self.font.getlength(right) - 8, sy + 5), right, font=self.font, fill=STATUS_TEXT)
+        d.text((self.width - self.font.getlength(right) - 8, sy + 5), right,
+               font=self.font, fill=STATUS_TEXT)
         return cursor
 
     def _font_bold(self):

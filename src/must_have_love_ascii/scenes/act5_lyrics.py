@@ -1,9 +1,9 @@
-"""Act 5 — the lyrics, drawn as ChosunGu-rasterised ASCII art.
+"""Act 5: the lyrics, drawn as ChosunGu characters.
 
-Each block is one lyric card: two lines of ChosunGu, re-sampled into a fine
-character grid, then animated with an effect that belongs to that part of the
-song — gold glitter, a wave, sparkles, a rainbow shift. The tree stays behind
-as a dim silhouette so the words have something to glow against.
+Each block is one lyric card. The lines are short (four to six syllables),
+set large in 조선굴림체 and re-sampled onto a fine character grid, so the Hangul
+strokes become rows of block shades that still read as letters. Every card has
+its own motion: gold glitter, a wave, sparkles, a rainbow shift.
 """
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import numpy as np
-
 from .. import palette
 from ..ascii_lyrics import Cell, TextRaster, draw_cells
 from ..engine.easing import clamp01, ease_in_out_sine, ease_out_cubic
 from ..engine.image import FloatFrame, Grid
 
 EFFECTS = ("gold", "wave", "sparkle", "rainbow")
+SAFE = 88          # px kept clear on each side of the frame
+MAX_CHARS = 6      # syllables per line, per the brief
 
 
 @dataclass
@@ -29,7 +29,7 @@ class LyricBlock:
 
     def __post_init__(self):
         if self.effect not in EFFECTS:
-            raise ValueError(f"unknown lyric effect {self.effect!r}; pick one of {EFFECTS}")
+            raise ValueError(f"unknown lyric effect {self.effect!r}")
 
 
 @dataclass
@@ -42,8 +42,8 @@ class LyricSheet:
         effect = "gold"
         lines: list[str] = []
         for raw in Path(path).read_text(encoding="utf-8").splitlines():
-            line = raw.rstrip()
-            if line.startswith("#") or not line.strip():
+            line = raw.strip()
+            if not line or line.startswith("#"):
                 if lines:
                     blocks.append(LyricBlock(effect, lines))
                     lines = []
@@ -54,10 +54,46 @@ class LyricSheet:
                     lines = []
                 effect = line[5:].strip().lower() or "gold"
                 continue
-            lines.append(line.strip())
+            lines.append(line)
         if lines:
             blocks.append(LyricBlock(effect, lines))
         return cls(blocks)
+
+
+def wrap(text: str, limit: int = MAX_CHARS) -> list[str]:
+    """Break a lyric line into short lines of at most `limit` syllables.
+
+    Hangul is counted without spaces; a Latin line keeps its words whole and
+    is only split once it grows past ten letters.
+    """
+    hangul = any("\uac00" <= ch <= "\ud7a3" for ch in text)
+    limit = limit if hangul else 10
+
+    def width(s: str) -> int:
+        return len([c for c in s if not c.isspace()])
+
+    out: list[str] = []
+    cur = ""
+    for word in text.split():
+        piece = word
+        while width(piece) > limit:
+            if cur:
+                out.append(cur)
+                cur = ""
+            out.append(piece[:limit])
+            piece = piece[limit:]
+        if not piece:
+            continue
+        if not cur:
+            cur = piece
+        elif width(cur) + width(piece) <= limit:
+            cur = cur + " " + piece
+        else:
+            out.append(cur)
+            cur = piece
+    if cur:
+        out.append(cur)
+    return out or [text]
 
 
 def _hash01(a: int, b: int, c: float) -> float:
@@ -65,31 +101,35 @@ def _hash01(a: int, b: int, c: float) -> float:
     return v - math.floor(v)
 
 
-def _colour_fn(effect: str, t: float, gain_scale: float):
+def _colour_fn(effect: str, t: float, scale: float):
     if effect == "gold":
         def fn(cell: Cell, x01: float):
-            tw = 0.78 + 0.32 * (0.5 + 0.5 * math.sin(t * 3.4 + x01 * 12.0 + cell.row * 0.6))
-            base = palette.mix(palette.GOLD, palette.GOLD_LIGHT, min(1.0, cell.ink ** 0.8))
-            return palette.scale(base, tw * gain_scale)
+            tw = 0.80 + 0.30 * (0.5 + 0.5 * math.sin(
+                t * 3.0 + x01 * 11.0 + cell.row * 0.55))
+            base = palette.mix(palette.GOLD, palette.GOLD_LIGHT,
+                               min(0.62, 0.10 + cell.ink * 0.55))
+            return palette.scale(base, tw * scale)
 
     elif effect == "wave":
         def fn(cell: Cell, x01: float):
-            c = palette.mix(palette.GOLD, palette.AURORA_ICE, 0.18 + 0.14 * math.sin(t * 2.0 + x01 * 6.0))
-            return palette.scale(c, (0.8 + 0.3 * cell.ink) * gain_scale)
+            k = 0.5 + 0.5 * math.sin(t * 2.1 + x01 * 5.5)
+            c = palette.mix(palette.GOLD_LIGHT, palette.AURORA_ICE, 0.16 * k)
+            return palette.scale(c, (0.80 + 0.45 * cell.ink) * scale)
 
     elif effect == "sparkle":
         def fn(cell: Cell, x01: float):
-            h = _hash01(cell.col, cell.row, math.floor(t * 9.0) * 0.37)
-            if h > 0.965:
-                return palette.scale(palette.GOLD_WHITE, 2.1 * gain_scale)
-            c = palette.mix(palette.GOLD, palette.AURORA_ROSE, 0.18)
-            return palette.scale(c, (0.7 + 0.5 * cell.ink) * gain_scale)
+            h = _hash01(cell.col, cell.row, math.floor(t * 8.0) * 0.37)
+            if h > 0.955:
+                return palette.scale(palette.GOLD_WHITE, 2.2 * scale)
+            c = palette.mix(palette.GOLD, palette.GOLD_ROSE,
+                            0.14 + 0.16 * math.sin(t * 2.4))
+            return palette.scale(c, (0.76 + 0.55 * cell.ink) * scale)
 
-    else:  # rainbow
+    else:  # rainbow, still allowed to lean royal gold
         def fn(cell: Cell, x01: float):
-            c = palette.wheel(x01 * 0.85 + t * 0.10 + cell.row * 0.015)
-            c = palette.mix(c, palette.GOLD_WHITE, 0.22)
-            return palette.scale(c, (0.85 + 0.5 * cell.ink) * gain_scale)
+            c = palette.wheel(x01 * 0.55 + t * 0.09 + cell.row * 0.02)
+            c = palette.mix(palette.GOLD_LIGHT, c, 0.34)
+            return palette.scale(c, (0.82 + 0.5 * cell.ink) * scale)
 
     return fn
 
@@ -99,83 +139,95 @@ def _dy_fn(effect: str, t: float):
         return None
 
     def fn(cell: Cell, x01: float) -> float:
-        return 7.0 * math.sin(x01 * 9.0 - t * 2.6 + cell.row * 0.35)
+        return 6.0 * math.sin(x01 * 7.0 - t * 2.4 + cell.row * 0.30)
 
     return fn
 
 
-def draw_block(
-    frame: FloatFrame,
-    grid: Grid,
-    raster: TextRaster,
-    block: LyricBlock,
-    t: float,
-    *,
-    t_local: float = 0.0,
-    dur: float = 4.0,
-    fade_in: float = 1.1,
-    fade_out: float = 0.8,
-    gain: float = 1.0,
-    top: int = 690,
-    line_gap: int = 26,
-) -> dict:
-    """Draw one two-line lyric card; returns telemetry."""
+def layout(raster: TextRaster, lines: list[str], width: int,
+           top_size: int = 168):
+    """Pick one size for the card so no line can touch the frame edge."""
+    room = width - 2 * SAFE
+    size = top_size
+    for line in lines:
+        size = min(size, raster.fit_size(line, room, top_size, 44))
+    return size
+
+
+def draw_block(frame: FloatFrame, grid: Grid, raster: TextRaster,
+               block: LyricBlock, t: float, *, t_local: float = 0.0,
+               dur: float = 4.0, fade_in: float = 0.9,
+               fade_out: float = 0.6, gain: float = 1.0,
+               top: int = 700, line_gap: int = 30) -> dict:
+    """Draw one lyric card, centred, never wider than the safe area."""
     if gain <= 0.0:
         return {"letters": 0}
-    appear = ease_in_out_sine(clamp01(t_local / fade_in)) if fade_in > 0 else 1.0
-    leave = 1.0 - ease_in_out_sine(clamp01((t_local - (dur - fade_out)) / fade_out)) if fade_out > 0 else 1.0
+    appear = ease_in_out_sine(clamp01(t_local / fade_in))
+    leave = 1.0 - ease_in_out_sine(
+        clamp01((t_local - (dur - fade_out)) / fade_out))
     alpha = appear * leave
     if alpha <= 0.0:
         return {"letters": 0}
 
-    colour_fn = _colour_fn(block.effect, t, gain * alpha * 1.25)
+    lines: list[str] = []
+    for line in block.lines:
+        lines.extend(wrap(line))
+    size = layout(raster, lines, frame.width)
+    colour = _colour_fn(block.effect, t, gain * alpha * 1.30)
     dy_fn = _dy_fn(block.effect, t)
 
-    # Chunky, soft gold light behind the words (the 'royal gold light' staying on).
-    frame.disc(frame.width * 0.5, top + 170, 330.0, palette.GOLD_DEEP, 0.16 * alpha, soft=300.0)
-    frame.disc(frame.width * 0.5, top + 90, 170.0, palette.GOLD, 0.10 * alpha, soft=170.0)
+    # measure the whole card so it can be centred vertically as one block
+    card = []
+    total_h = 0
+    for line in lines:
+        cells, (cols, rows) = raster.rasterize(line, size=size,
+                                               max_width=frame.width)
+        w = cols * raster.cell_w
+        card.append((cells, w, rows))
+        total_h += rows * raster.cell_h + line_gap
+    total_h -= line_gap
+    y = int(top - total_h * 0.5)
+
+    frame.spot(frame.width * 0.5, top, 420.0, total_h * 0.75,
+               palette.GOLD, 0.11 * alpha, 2.2)
+    frame.spot(frame.width * 0.5, top, 210.0, total_h * 0.42,
+               palette.GOLD_LIGHT, 0.07 * alpha, 2.2)
 
     drawn = 0
-    y = top
-    for i, line in enumerate(block.lines):
-        cells, (cols, rows) = raster.rasterize(line, size=84, max_width=1000)
-        width_px = cols * raster.cell_w
-        x0 = int((frame.width - width_px) * 0.5)
-        line_delay = 0.22 * i
-        local_reveal = clamp01((t_local - line_delay) / max(0.35, fade_in - 0.1))
-        reveal = ease_out_cubic(local_reveal) * 1.05
-        drawn += draw_cells(
-            frame,
-            grid,
-            cells,
-            x0,
-            y,
-            gain=1.0,
-            color_fn=colour_fn,
-            dy_fn=dy_fn,
-            reveal=min(1.0, reveal),
-        )
+    for i, (cells, w, rows) in enumerate(card):
+        x0 = max(SAFE, int(round((frame.width - w) * 0.5)))
+        delay = 0.18 * i
+        step = clamp01((t_local - delay) / max(0.30, fade_in - 0.1))
+        reveal = min(1.0, ease_out_cubic(step) * 1.06)
+        drawn += draw_cells(frame, grid, cells, x0, y, gain=1.0,
+                            color_fn=colour, dy_fn=dy_fn, reveal=reveal)
         y += rows * raster.cell_h + line_gap
-    return {"letters": drawn, "alpha": alpha}
+    return {"letters": drawn, "alpha": alpha, "size": size}
 
 
-def draw_title(
-    frame: FloatFrame,
-    grid: Grid,
-    raster: TextRaster,
-    text: str,
-    t: float,
-    *,
-    gain: float = 1.0,
-    center_y: int = 520,
-    size: int = 96,
-    effect: str = "gold",
-) -> dict:
-    """A single big ASCII line — used for the closing title."""
-    cells, (cols, rows) = raster.rasterize(text, size=size, max_width=1000)
-    width_px = cols * raster.cell_w
-    x0 = int((frame.width - width_px) * 0.5)
-    y0 = center_y - rows * raster.cell_h // 2
-    colour_fn = _colour_fn(effect, t, gain)
-    n = draw_cells(frame, grid, cells, x0, y0, gain=1.0, color_fn=colour_fn)
-    return {"letters": n}
+def draw_title(frame: FloatFrame, grid: Grid, raster: TextRaster,
+               lines: list[str], t: float, *, gain: float = 1.0,
+               center_y: int = 880, top_size: int = 150,
+               effect: str = "gold") -> dict:
+    """Two big ASCII lines, used for the closing title."""
+    size = layout(raster, lines, frame.width, top_size)
+    colour = _colour_fn(effect, t, gain * 1.45)
+    card = []
+    total_h = 0
+    gap = 26
+    for line in lines:
+        cells, (cols, rows) = raster.rasterize(line, size=size,
+                                               max_width=frame.width)
+        card.append((cells, cols * raster.cell_w, rows))
+        total_h += rows * raster.cell_h + gap
+    total_h -= gap
+    y = int(center_y - total_h * 0.5)
+    frame.spot(frame.width * 0.5, center_y, 460.0, total_h * 0.8,
+               palette.GOLD, 0.14 * gain, 2.2)
+    drawn = 0
+    for cells, w, rows in card:
+        x0 = max(SAFE, int(round((frame.width - w) * 0.5)))
+        drawn += draw_cells(frame, grid, cells, x0, y, gain=1.0,
+                            color_fn=colour)
+        y += rows * raster.cell_h + gap
+    return {"letters": drawn, "size": size}
