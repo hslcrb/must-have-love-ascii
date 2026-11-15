@@ -267,7 +267,7 @@ class Renderer:
         # 7. the lyrics on the record's own clock, and the title that
         # holds the break between the chorus and the last couplet
         tele["letters"] += self._draw_lyrics(art, t)
-        title = (smoothstep(25.0, 26.1, t)
+        title = (smoothstep(22.9, 24.1, t)
                  * (1.0 - smoothstep(30.8, 31.9, t)))
         if title > 0.0:
             res = act5_lyrics.draw_title(
