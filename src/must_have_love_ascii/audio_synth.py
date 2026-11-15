@@ -1,8 +1,8 @@
 """The score: a winter-bell piece synthesised from scratch, no recordings.
 
 Nothing copyrighted is shipped with this repository. What you hear by default is
-composed here — FM bells (the 종소리 of the sketch), a warm pad, a soft bass and
-sleigh-bell noise over a I–V–vi–IV Christmas progression, arranged to follow the
+composed here, FM bells (the 종소리 of the sketch), a warm pad, a soft bass and
+sleigh-bell noise over a I-V-vi-IV Christmas progression, arranged to follow the
 five acts. To hear the actual song instead, pass it in:
 
     python3 main.py --audio ~/Music/MustHaveLove.mp3
@@ -31,7 +31,7 @@ def n(name: str) -> float:
     return _NOTES[name]
 
 
-#: bar-by-bar: (bass, [chord tones])  — I – V/V – vi – IV, the carol loop
+#: bar-by-bar: (bass, [chord tones]) , I - V/V - vi - IV, the carol loop
 PROGRESSION = (
     ("C2", ["C4", "E4", "G4"]),
     ("B2", ["B3", "D4", "G4"]),
@@ -138,8 +138,14 @@ class Score:
         return out.astype(np.float32)
 
 
-def compose(duration: float = 40.0, bpm: float = 92.0, seed: int = 5) -> np.ndarray:
-    """Build the whole score for ``duration`` seconds, arranged against the acts."""
+def compose(duration: float = 40.0, bpm: float = 100.0,
+            seed: int = 5) -> np.ndarray:
+    """Build the whole score for ``duration`` seconds, cut to the same bars.
+
+    The picture cuts on 2.4 s bars (a 6/8 measure of the song at 150 eighth
+    notes a minute), so the score uses 4/4 at 100 bpm: identical bar length,
+    and every lyric line gets a bell on its downbeat.
+    """
     rng = np.random.default_rng(seed)
     beat = 60.0 / bpm
     bar = beat * 4
@@ -153,8 +159,8 @@ def compose(duration: float = 40.0, bpm: float = 92.0, seed: int = 5) -> np.ndar
 
         intro = t_bar < 6.0
         build = 6.0 <= t_bar < 11.0
-        full = 11.0 <= t_bar < 37.0
-        outro = t_bar >= 37.0
+        full = 11.0 <= t_bar < 36.0
+        outro = t_bar >= 36.0
 
         # --- pad -------------------------------------------------------
         pad_gain = 0.0
@@ -203,9 +209,20 @@ def compose(duration: float = 40.0, bpm: float = 92.0, seed: int = 5) -> np.ndar
         if full:
             for k in range(8):
                 sc.add(sleigh(0.16, rng=rng), t_bar + k * beat * 0.5, gain=0.12 if k % 2 else 0.18, pan=0.4)
-        if 11.0 <= t_bar < 37.0 and b % 2 == 0:
+        if 11.0 <= t_bar < 36.0 and b % 2 == 0:
             sc.add(kick(), t_bar, gain=0.42)
             sc.add(kick(), t_bar + beat * 2, gain=0.32)
+
+    # --- lyric accents: a bell on the downbeat of every lyric line ----
+    from .timeline import LYRIC_LINES, LINES_PER_CARD
+    for i, at in enumerate(LYRIC_LINES):
+        if at >= duration:
+            continue
+        card = i % LINES_PER_CARD == 0
+        name = "G5" if card else "C6"
+        sc.add(fm_bell(n(name), 1.4, decay=0.8), at,
+               gain=0.22 if card else 0.12, pan=-0.15 if card else 0.2)
+        sc.add(sleigh(0.14, rng=rng), at, gain=0.10, pan=0.35)
 
     # --- outro flourish: a last bell chord and a rising arpeggio ------
     t_end = max(0.0, duration - 2.6)

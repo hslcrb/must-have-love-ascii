@@ -1,4 +1,4 @@
-"""Must Have Love — ASCII-art music video generator.
+"""Must Have Love, ASCII-art music video generator.
 
 A 9:16 (1080x1920, 30 fps) ASCII-art short: four acts of light (sparkling stars →
 falling light streaks → an easeInOut S-curve of brightening light → a 3D ASCII

@@ -2,8 +2,8 @@
 
 Everything the video shows in the art area is drawn as *characters*: each glyph
 is rasterised once into a float mask and then stamped additively (colour × mask)
-into a float32 frame buffer. Additive light is what gives the reels their glow —
-thousands of small characters compositing into one luminous volume — and doing
+into a float32 frame buffer. Additive light is what gives the reels their glow , 
+thousands of small characters compositing into one luminous volume, and doing
 it in float means the blooms can clip only at the very end, in the tone mapper.
 """
 from __future__ import annotations

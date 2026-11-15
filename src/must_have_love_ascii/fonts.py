@@ -1,7 +1,7 @@
 """Font resolution: ChosunGu (조선굴림체) for the Hangul, a monospace face for the ASCII grid.
 
 ChosunGu is the typeface of 조선일보 (Chosun Ilbo). It is free for personal
-and commercial use and may be passed on to others **unmodified** — but the
+and commercial use and may be passed on to others **unmodified**, but the
 font file is not vendored in this repository, both to keep the repository
 small and because the licence asks that the file stay exactly as distributed.
 Fetch it once from the publisher:
@@ -12,7 +12,7 @@ That downloads https://fontdown.chosun.com/100/ChosunGu.zip (the official
 link on https://event.chosun.com/100/100font.html) and unpacks ChosunGu.TTF
 into ``assets/fonts/``. Without it the renderer falls back to any Korean
 system font it can find (Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic),
-so the project still runs — only the typography changes.
+so the project still runs, only the typography changes.
 """
 from __future__ import annotations
 

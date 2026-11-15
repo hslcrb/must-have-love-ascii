@@ -1,4 +1,4 @@
-# must-have-love-ascii — runtime requirements
+# must-have-love-ascii, runtime requirements
 numpy>=1.24
 Pillow>=10.0
 imageio-ffmpeg>=0.4.9   # ships an ffmpeg binary; use FFMPEG=... to point at your own

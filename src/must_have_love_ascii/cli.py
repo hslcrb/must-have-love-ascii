@@ -51,8 +51,9 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-KEY_STILLS = (("act1_sparkles", 1.9), ("act2_streaks", 4.4), ("act3_scurve", 9.2),
-               ("act4_tree_gold", 17.0), ("act5_lyrics", 24.5), ("outro_title", 38.6))
+KEY_STILLS = (("act1_sparkles", 1.9), ("act2_streaks", 4.6),
+               ("act3_scurve", 9.2), ("act4_tree_gold", 15.0),
+               ("act5_lyrics", 19.5), ("outro_title", 38.6))
 
 
 def run(argv: list[str]) -> int:
@@ -69,7 +70,7 @@ def run(argv: list[str]) -> int:
 
     print(fonts.font_report())
     if fonts.chosungu_path() is None:
-        print("! ChosunGu not found — falling back to a system Korean font.")
+        print("! ChosunGu not found, falling back to a system Korean font.")
         print("  run `python3 -m must_have_love_ascii.fonts --fetch` for the real 조선굴림체.\n")
 
     from .render import Renderer

@@ -13,8 +13,8 @@ python3 main.py --fetch-fonts
 python3 -m must_have_love_ascii.fonts --fetch
 ```
 
-That downloads `https://fontdown.chosun.com/100/ChosunGu.zip` — the official
-link on <https://event.chosun.com/100/100font.html> — and unpacks
+That downloads `https://fontdown.chosun.com/100/ChosunGu.zip`, the official
+link on <https://event.chosun.com/100/100font.html>, and unpacks
 `ChosunGu.TTF` into this folder. You can also drop the file here yourself, or
 point at it with `--font /path/to/ChosunGu.TTF` / `CHOSUNGU_PATH`.
 
@@ -22,7 +22,7 @@ point at it with `--font /path/to/ChosunGu.TTF` / `CHOSUNGU_PATH`.
 
 The intellectual property of Chosun Ilbo's nine exclusive typefaces belongs to
 Chosun Ilbo Co., Ltd. They are provided free of charge to individuals and
-companies, and users may pass them on to others freely — but the font may not
+companies, and users may pass them on to others freely, but the font may not
 be modified and sold, and no fee may be charged for copying or distribution.
 It must be used in the form in which it is distributed.
 

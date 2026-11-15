@@ -1,6 +1,6 @@
 """Bloom / glow: what makes characters read as light instead of text.
 
-The reels' look comes from two things happening at once — a crisp glyph layer
+The reels' look comes from two things happening at once, a crisp glyph layer
 and a very soft halo bleeding far beyond it. We simulate the halo the way a
 lens does it: threshold the bright parts, blur them at several radii on a
 downsampled copy, and add them back.
@@ -51,7 +51,7 @@ def bloom(arr: np.ndarray, radius: float = 10.0, threshold: float = 0.25, factor
 
 
 def multi_bloom(arr: np.ndarray, layers=((6.0, 0.18, 0.45), (18.0, 0.10, 0.35), (48.0, 0.06, 0.25))) -> np.ndarray:
-    """Sum of blurs at several radii — the soft, breathing halo of the reels.
+    """Sum of blurs at several radii, the soft, breathing halo of the reels.
 
     ``layers`` = (radius_px, threshold, strength).
     """

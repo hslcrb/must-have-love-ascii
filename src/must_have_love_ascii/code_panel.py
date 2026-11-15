@@ -3,7 +3,7 @@
 Nothing here is a picture of code. ``SourceIndex`` opens the real files of this
 repository and parses them with ``ast``; a cue names a file and a function, and
 the panel scrolls that function into view and walks a highlight down its body as
-the scene plays — so the line lit up under the tree is the statement in
+the scene plays, so the line lit up under the tree is the statement in
 ``act4_tree.py`` that is drawing it.
 
 The header follows the fourth reference: ``file.py   >>>   call(args)`` with the
@@ -283,17 +283,17 @@ class CodePanel:
                 tx += font.getlength(text)
             tx = gutter + 12
 
-        # status bar
+        # status bar (its own smaller face: the two halves must not meet)
+        sfont = self._font(15)
         sy = y0 + self.height - self.status_h
         d.rectangle([0, sy, self.width, sy + self.status_h], fill=STATUS_BG)
-        left = (f"  {telemetry.get('stage', '')}    "
-                f"solve {telemetry.get('solve', 0.0):.1f}°    "
+        left = (f"{telemetry.get('stage', '')}   "
+                f"solve {telemetry.get('solve', 0.0):.1f}deg   "
                 f"built {telemetry.get('built', 0):.0f}%")
-        right = (f"Ln {cursor + 1}, Col {telemetry.get('col', 1)}    UTF-8    "
-                 f"Python 3.12    {self.fps} fps  ")
-        d.text((6, sy + 5), left, font=self.font, fill=STATUS_TEXT)
-        d.text((self.width - self.font.getlength(right) - 8, sy + 5), right,
-               font=self.font, fill=STATUS_TEXT)
+        right = (f"Ln {cursor + 1}   UTF-8   Python 3.12   {self.fps} fps")
+        d.text((12, sy + 5), left, font=sfont, fill=STATUS_TEXT)
+        d.text((self.width - sfont.getlength(right) - 12, sy + 5), right,
+               font=sfont, fill=STATUS_TEXT)
         return cursor
 
     def _font_bold(self):

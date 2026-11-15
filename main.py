@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Must Have Love — ASCII-art music video.
+"""Must Have Love, ASCII-art music video.
 
     python3 main.py                          # full render (30 fps, 40 s)
     python3 main.py --audio my_song.mp3      # same picture, your recording

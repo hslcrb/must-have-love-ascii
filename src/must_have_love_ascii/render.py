@@ -26,11 +26,11 @@ from .engine import (FloatFrame, GlyphAtlas, Grid, clamp01, ease_out_cubic,
                      multi_bloom, smoothstep)
 from .scenes import act1_stars, act2_streaks, act3_scurve, act4_tree, act5_lyrics
 from .scenes.sky import Sky, StarField
-from .timeline import DURATION, cue_at, moment, stage_at
+from .timeline import (BAR, CARD, DURATION, LYRIC_END, LYRIC_START,
+                       bar_phase, beat_phase, card_at, cue_at, moment,
+                       stage_at)
 
 REPO_ROOT = fonts.REPO_ROOT
-LYRIC_START = 19.0
-LYRIC_END = 37.0
 
 
 def ffmpeg_exe() -> str:
@@ -97,11 +97,11 @@ class Renderer:
 
         self.panel = CodePanel(
             SourceIndex(REPO_ROOT),
-            fonts.mono_font(17),
+            fonts.mono_font(19),
             width=width,
             height=height - art_height,
             top=art_height,
-            line_h=26,
+            line_h=28,
             fps=fps,
         )
 
@@ -146,23 +146,31 @@ class Renderer:
         elif m.key == "tree":
             tele["letters"] += self.field.draw(art, self.grid, t,
                                                gain=field_gain * 0.75)
-            grow = ease_out_cubic(clamp01(m.local / 4.0))
-            gold_amt = smoothstep(2.2, 6.0, m.local)
-            aurora = 0.22 + 0.40 * smoothstep(1.6, 6.8, m.local)
-            ghost = 1.0 - smoothstep(0.0, 1.8, m.local)
+            # the tree fills the bar before the chorus, then holds for two
+            # beats and lifts, so the first lyric card lands on a downbeat
+            grow = ease_out_cubic(clamp01(m.local / 3.2))
+            gold_amt = smoothstep(1.4, 4.6, m.local)
+            aurora = 0.22 + 0.40 * smoothstep(1.4, 5.4, m.local)
+            ghost = 1.0 - smoothstep(0.0, 1.6, m.local)
             tele["letters"] += act3_scurve.ghost_ribbon(
                 art, self.grid, t, gain=0.40 * ghost)
-            gold_bg = 0.55 * smoothstep(1.8, 5.2, m.local)
-            bokeh = 0.55 + 0.55 * smoothstep(1.5, 5.5, m.local)
+            gold_bg = 0.55 * smoothstep(1.2, 4.6, m.local)
+            bokeh = 0.55 + 0.55 * smoothstep(1.2, 4.8, m.local)
             wheel = 0.26 + 0.05 * m.local
-            soft = 0.45 * smoothstep(2.6, 6.4, m.local)
+            soft = 0.45 * smoothstep(2.0, 5.6, m.local)
             act4_tree.soft_glow(art, t, soft, center=(540.0, 760.0))
-            act4_tree.ground_light(art, t, 0.6 * smoothstep(1.0, 4.0, m.local))
+            act4_tree.ground_light(art, t, 0.6 * smoothstep(1.0, 3.6, m.local))
+            # the lift into the chorus: a swell on the last bar
+            lift = smoothstep(LYRIC_START - 1.2, LYRIC_START, t)
+            if lift > 0:
+                act4_tree.soft_glow(art, t, 0.55 * lift,
+                                    center=(540.0, 700.0))
             r = act4_tree.draw_tree(
                 art, self.grid, self.tree, t,
-                yaw=0.30 + m.local * 0.26,
+                yaw=0.30 + m.local * 0.30,
                 grow=grow,
                 gold=gold_amt,
+                gain=1.0 + 0.16 * lift,
                 center=(540.0, 1120.0),
                 focal=1500.0,
                 scale=0.84,
@@ -179,6 +187,8 @@ class Renderer:
             gold_bg = 0.42
             wheel = 0.50
             bokeh = 1.0
+            # the whole card breathes with the bar
+            beat = 1.0 - bar_phase(t)
             tele["letters"] += self.field.draw(art, self.grid, t, gain=0.35)
             r = act4_tree.draw_tree(
                 art, self.grid, self.tree, t,
@@ -194,7 +204,7 @@ class Renderer:
             tele["lights"] = int((self.tree.kind > 0).sum())
             tele["letters"] += act4_tree.light_rain(
                 art, self.grid, t, top_row=34, count=150, gain=0.18)
-            tele["letters"] += self._draw_lyrics(art, m.local)
+            tele["letters"] += self._draw_lyrics(art, t)
 
         else:  # outro
             aurora = 1.0
@@ -215,7 +225,7 @@ class Renderer:
             tele["letters"] += r["letters"]
             tele["rotation"] = r["rotation"]
             tele["lights"] = int((self.tree.kind > 0).sum())
-            title_gain = smoothstep(0.1, 1.5, m.local)
+            title_gain = smoothstep(0.0, 0.7, m.local)
             res = act5_lyrics.draw_title(
                 art, self.fine_grid, self.raster,
                 ["MUST HAVE", "LOVE"],
@@ -254,7 +264,9 @@ class Renderer:
                 fps=self.fps,
                 gain=0.9 * fade,
             )
-            credit_gain = smoothstep(18.8, 20.4, t) * (1.0 - smoothstep(36.2, 37.0, t))
+            credit_gain = (smoothstep(LYRIC_START, LYRIC_START + 1.2, t)
+                           * (1.0 - smoothstep(LYRIC_END - 0.9,
+                                               LYRIC_END - 0.1, t)))
             if credit_gain > 0:
                 ui.draw_credit(canvas, "SG 워너비 × 브라운아이드걸스 · Must Have Love",
                                y=1168, gain=credit_gain)
@@ -264,19 +276,17 @@ class Renderer:
         return canvas
 
     # ------------------------------------------------------------------
-    def _draw_lyrics(self, art: FloatFrame, local: float) -> int:
-        """One lyric card at a time, from 19 s to the outro."""
+    def _draw_lyrics(self, art: FloatFrame, t: float) -> int:
+        """One card at a time, cut to the bar grid of the song."""
         blocks = self.sheet.blocks
         if not blocks:
             return 0
-        span = (LYRIC_END - LYRIC_START) / len(blocks)
-        idx = min(len(blocks) - 1, int(local / span))
-        t_local = local - idx * span
-        block = blocks[idx]
+        idx, t_local = card_at(t)
+        block = blocks[min(idx, len(blocks) - 1)]
         r = act5_lyrics.draw_block(
-            art, self.fine_grid, self.raster, block, LYRIC_START + local,
-            t_local=t_local, dur=span, top=860, gain=1.0,
-            fade_in=0.9, fade_out=0.6,
+            art, self.fine_grid, self.raster, block, t,
+            t_local=t_local, dur=CARD, top=860, gain=1.0,
+            fade_in=0.22, fade_out=0.35, line_step=BAR,
         )
         return r.get("letters", 0)
 

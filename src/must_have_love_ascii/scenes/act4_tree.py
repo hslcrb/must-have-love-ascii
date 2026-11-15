@@ -1,12 +1,12 @@
 """Act 4: the light blooms into a 3D ASCII Christmas tree.
 
-The tree is a cone of needles sampled over its surface, with brighter branch
-arms spiralling up it, jewel ornaments hanging at the tips, two gold garlands
-winding through the volume and a trunk below. It is rotated around Y and
-projected with a soft perspective, and every point is lit at draw time from an
-upper right key light, so the right flank turns royal gold while the left keeps
-a cool emerald edge. The topper is a filled five point star sampled from a
-polygon, with four starburst spikes, so it stays sharp at any scale.
+The tree is a cone of needles, with brighter branch arms spiralling
+up it, jewel ornaments at the tips, two gold garlands winding
+through the volume and a trunk below. It rotates around Y and is
+projected with a soft perspective, and every point is lit at draw
+time from an upper right key light, so the right flank turns royal
+gold while the left keeps a cool emerald edge. The topper is a
+filled five point star with starburst spikes.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from ..engine.projection import project, rotate
 TAU = 2.0 * math.pi
 
 NEEDLE_CHARS = ".:;~*=+xXsi"
-#: one ramp per kind, dim to bright: the point's brightness picks its glyph
+#: one ramp per kind, dim to bright: brightness picks the glyph
 CHARS_BY_KIND = (
     ".,:;+*xX#%@",
     "+*xX@",
@@ -40,13 +40,13 @@ GEM_COLORS = (palette.RUBY, palette.EMERALD, palette.SAPPHIRE,
 
 @dataclass
 class TreeGeometry:
-    xyz: np.ndarray          # (N,3) local space, y up
-    colors: np.ndarray       # (N,3) base colour
-    chars: np.ndarray        # (N,) glyph strings
-    kind: np.ndarray         # (N,) 0 needle, 1 garland, 2 ornament, 3 trunk
-    phase: np.ndarray        # (N,) twinkle phase
-    gain: np.ndarray         # (N,) per point base brightness
-    normal: np.ndarray       # (N,3) surface normal for the key light
+    xyz: np.ndarray       # (N,3) local space, y up
+    colors: np.ndarray    # (N,3) base colour
+    chars: np.ndarray     # (N,) glyph strings
+    kind: np.ndarray      # (N,) 0 needle 1 garland 2 gem 3 trunk
+    phase: np.ndarray     # (N,) twinkle phase
+    gain: np.ndarray      # (N,) per point base brightness
+    normal: np.ndarray    # (N,3) normal for the key light
     height: float
 
     @property
@@ -55,7 +55,7 @@ class TreeGeometry:
 
 
 def _emerald(f: np.ndarray, rnd: np.ndarray) -> np.ndarray:
-    """Emerald body, deep at the base and bright toward the crown."""
+    """Emerald body: deep at the base, bright at the crown."""
     deep = np.array(palette.PINE_SHADOW, dtype=np.float32)
     mid = np.array(palette.PINE, dtype=np.float32)
     lit = np.array(palette.PINE_LIT, dtype=np.float32)
@@ -65,22 +65,24 @@ def _emerald(f: np.ndarray, rnd: np.ndarray) -> np.ndarray:
     spark = np.clip((f - 0.45) / 0.55, 0.0, 1.0)[:, None]
     cols = cols * (1 - spark) + lit * spark
     gold = np.clip(rnd - 0.80, 0.0, 0.20)[:, None] * 5.0
-    cols = cols * (1 - gold) + np.array(palette.GOLD_LIGHT,
-                                        dtype=np.float32) * gold
+    warm = np.array(palette.GOLD_LIGHT, dtype=np.float32)
+    cols = cols * (1 - gold) + warm * gold
     crown = np.clip((f - 0.90) / 0.10, 0.0, 1.0)[:, None]
     return cols * (1 - crown) + hi * crown * 0.35
 
 
-def build_tree(seed: int = 11, height: float = 6.6, radius: float = 2.80,
+def build_tree(seed: int = 11, height: float = 6.6,
+               radius: float = 2.80,
                tiers: int = 16) -> TreeGeometry:
+    """Sample a tree: shell, arms, gems, garlands and a trunk."""
     rng = np.random.default_rng(seed)
     H, R = height, radius
-    pts: list[np.ndarray] = []
-    cols: list[np.ndarray] = []
-    chars: list[str] = []
-    kinds: list[int] = []
-    gains: list[float] = []
-    normals: list[np.ndarray] = []
+    pts: list = []
+    cols: list = []
+    chars: list = []
+    kinds: list = []
+    gains: list = []
+    normals: list = []
 
     def add(p, c, ch, kind, gain, nrm):
         pts.append(np.asarray(p, dtype=np.float32).reshape(3))
@@ -93,7 +95,7 @@ def build_tree(seed: int = 11, height: float = 6.6, radius: float = 2.80,
     def pick() -> str:
         return NEEDLE_CHARS[int(rng.integers(0, len(NEEDLE_CHARS)))]
 
-    # --- the needle shell: a cone with scalloped branch edges -------------
+    # the needle shell: a cone with scalloped branch edges
     n_shell = 5200
     u = rng.random(n_shell)
     y = H * (1.0 - np.sqrt(u))
@@ -110,15 +112,15 @@ def build_tree(seed: int = 11, height: float = 6.6, radius: float = 2.80,
     tint = rng.random(n_shell)
     teal = (tint > 0.80) & (tint < 0.90)
     pearl = (tint > 0.90) & (tint < 0.95)
-    base[teal] = 0.55 * base[teal] + 0.45 * np.array(
-        palette.AURORA_TEAL, dtype=np.float32)
-    base[pearl] = 0.55 * base[pearl] + 0.45 * np.array(
-        palette.PEARL, dtype=np.float32)
+    aqua = np.array(palette.AURORA_TEAL, dtype=np.float32)
+    pale = np.array(palette.PEARL, dtype=np.float32)
+    base[teal] = 0.55 * base[teal] + 0.45 * aqua
+    base[pearl] = 0.55 * base[pearl] + 0.45 * pale
     for i in range(n_shell):
         add((x[i], y[i], z[i]), base[i], pick(), 0,
             0.34 + 0.30 * float(f[i]), (x[i], 0.32, z[i]))
 
-    # --- branch arms: brighter ridges spiralling up the cone --------------
+    # branch arms: brighter ridges spiralling up the cone
     for tier in range(tiers):
         f = (tier + 0.5) / tiers
         y0 = H * f * 0.96 + 0.12
@@ -129,52 +131,58 @@ def build_tree(seed: int = 11, height: float = 6.6, radius: float = 2.80,
             for k in range(14):
                 s = (k + 1.0) / 14.0
                 rr = r_t * (0.30 + 0.70 * s) * 1.01
-                ang_k = ang0 + 0.22 * s
-                xx = math.cos(ang_k) * rr
-                zz = math.sin(ang_k) * rr
-                yy = y0 - 0.11 * s ** 1.4 + 0.03 * (rng.random() - 0.5)
-                gold = rng.random() < 0.30
-                c = np.array(palette.GOLD_LIGHT if gold else palette.PINE_LIT,
-                             dtype=np.float32)
+                ak = ang0 + 0.22 * s
+                xx = math.cos(ak) * rr
+                zz = math.sin(ak) * rr
+                yy = y0 - 0.11 * s ** 1.4
+                yy += 0.03 * (rng.random() - 0.5)
+                warm = rng.random() < 0.30
+                base_c = (palette.GOLD_LIGHT if warm
+                          else palette.PINE_LIT)
+                c = np.array(base_c, dtype=np.float32)
                 c *= 0.80 + 0.30 * rng.random()
-                add((xx, yy, zz), c, TIP_CHARS[int(rng.integers(0, 4))], 0,
+                add((xx, yy, zz), c,
+                    TIP_CHARS[int(rng.integers(0, 4))], 0,
                     0.62 + 0.35 * s, (xx, 0.25, zz))
 
-    # --- interior filler: volume behind the front shell ------------------
+    # interior filler: volume behind the front shell
     for _ in range(820):
         f = rng.random() ** 0.8
         yy = H * f * 0.94 + 0.16
         rr = R * (1.0 - f) ** 0.90 * rng.uniform(0.10, 0.80)
         a = rng.random() * TAU
         xx, zz = math.cos(a) * rr, math.sin(a) * rr
-        c = _emerald(np.array([f]), np.array([rng.random()]))[0] * 0.5
-        add((xx, yy, zz), c, NEEDLE_CHARS[int(rng.integers(0, 5))], 0,
-            0.20, (xx, 0.4, zz))
+        seed_col = np.array([rng.random()])
+        c = _emerald(np.array([f]), seed_col)[0] * 0.5
+        add((xx, yy, zz), c,
+            NEEDLE_CHARS[int(rng.integers(0, 5))], 0, 0.20,
+            (xx, 0.4, zz))
 
-    # --- trunk -----------------------------------------------------------
+    # trunk
     for _ in range(70):
         yy = rng.uniform(-0.30, 0.24)
         a = rng.random() * TAU
         rr = 0.26 * (0.7 + 0.3 * rng.random())
         xx, zz = math.cos(a) * rr, math.sin(a) * rr
         c = np.array(palette.TRUNK, dtype=np.float32) * 0.9
-        add((xx, yy, zz), c, NEEDLE_CHARS[int(rng.integers(2, 7))], 3, 0.28,
+        add((xx, yy, zz), c,
+            NEEDLE_CHARS[int(rng.integers(2, 7))], 3, 0.28,
             (xx, 0.0, zz))
 
-    # --- jewel ornaments on the outer shell ------------------------------
+    # jewel ornaments on the outer shell
     for _ in range(120):
         f = rng.uniform(0.06, 0.96)
         yy = H * f * 0.96 + 0.10
         r_t = R * (1.0 - f) ** 0.90 * rng.uniform(0.96, 1.04)
         a = rng.random() * TAU
         xx, zz = math.cos(a) * r_t, math.sin(a) * r_t
-        c = np.array(GEM_COLORS[int(rng.integers(0, len(GEM_COLORS)))],
-                     dtype=np.float32)
-        add((xx, yy - 0.04, zz), c,
-            ORNAMENT_CHARS[int(rng.integers(0, len(ORNAMENT_CHARS)))], 2,
-            2.0, (xx, 0.2, zz))
+        gem = GEM_COLORS[int(rng.integers(0, len(GEM_COLORS)))]
+        c = np.array(gem, dtype=np.float32)
+        pick_ch = ORNAMENT_CHARS
+        ch = pick_ch[int(rng.integers(0, len(pick_ch)))]
+        add((xx, yy - 0.04, zz), c, ch, 2, 2.0, (xx, 0.2, zz))
 
-    # --- two gold garlands spiralling around the volume ------------------
+    # two gold garlands spiralling around the volume
     for band in range(2):
         n = 250
         for k in range(n):
@@ -186,7 +194,8 @@ def build_tree(seed: int = 11, height: float = 6.6, radius: float = 2.80,
             xx, zz = math.cos(a) * r_t, math.sin(a) * r_t
             tw = 0.60 + 0.40 * math.sin(k * 1.6 + band)
             c = np.array(palette.GOLD_LIGHT, dtype=np.float32) * tw
-            add((xx, yy, zz), c, TIP_CHARS[int(rng.integers(0, 4))], 1,
+            add((xx, yy, zz), c,
+                TIP_CHARS[int(rng.integers(0, 4))], 1,
                 1.05 * tw, (xx, 0.2, zz))
 
     xyz = np.array(pts, dtype=np.float32)
@@ -211,7 +220,7 @@ LIGHT /= np.linalg.norm(LIGHT)
 
 
 def _star_mask(radius: int) -> np.ndarray:
-    """Filled five point star, twice supersampled, as a 0..1 mask."""
+    """Filled five point star, supersampled twice, as a mask."""
     size = radius * 2 + 4
     ss = 2
     img = Image.new("L", (size * ss, size * ss), 0)
@@ -229,23 +238,23 @@ def _star_mask(radius: int) -> np.ndarray:
     return np.asarray(img, dtype=np.float32) / 255.0
 
 
-_STAR_CACHE: dict[tuple[int, int, int], tuple] = {}
-
-
-def _star_points(cx: float, cy: float, radius: float,
-                 spin: float = 0.0) -> list[tuple[float, float]]:
+def _star_points(cx: float, cy: float,
+                 radius: float) -> list[tuple[float, float]]:
     pts = []
     r_in = radius * 0.43
     for i in range(10):
-        a = -math.pi / 2 + spin + i * math.pi / 5
+        a = -math.pi / 2 + i * math.pi / 5
         r = radius if i % 2 == 0 else r_in
         pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
     return pts
 
 
+_STAR_CACHE: dict = {}
+
+
 def draw_topper(frame: FloatFrame, grid: Grid, cx: float, cy: float,
                 radius: float, gain: float) -> int:
-    """The topper: a sharp five point star with a starburst and a halo."""
+    """The topper: a sharp five point star and a starburst."""
     if gain <= 0:
         return 0
     r = max(8, int(round(radius)))
@@ -253,7 +262,8 @@ def draw_topper(frame: FloatFrame, grid: Grid, cx: float, cy: float,
     key = (r, cw, ch)
     if key not in _STAR_CACHE:
         mask = _star_mask(r)
-        cells, dims = mask_to_cells(mask, cw, ch, palette.RAMP_STAR,
+        cells, dims = mask_to_cells(mask, cw, ch,
+                                    palette.RAMP_STAR,
                                     threshold=0.12)
         _STAR_CACHE[key] = (cells, dims, mask)
     cells, dims, mask = _STAR_CACHE[key]
@@ -262,18 +272,21 @@ def draw_topper(frame: FloatFrame, grid: Grid, cx: float, cy: float,
     y0 = int(cy - mask.shape[0] // 2)
     drawn = 0
 
-    # soft body, characters on top, then a crisp outline so five points read
+    # a soft body, characters on top, then a crisp outline
     pts = _star_points(cx, cy, radius * 0.94)
     frame.polygon(pts, palette.GOLD_DEEP, 0.16 * gain)
+    ccx = mask.shape[1] / 5.0 / cw
+    ccy = mask.shape[0] / 5.0 / ch
+    hot_span = max(1.0, radius / 5.0 / cw)
     for cell in cells:
         v = cell.ink
-        rr = ((cell.col - mask.shape[1] / 5.0 / cw) ** 2
-              + (cell.row - mask.shape[0] / 5.0 / ch) ** 2) ** 0.5
-        hot = max(0.0, 1.0 - rr / max(1.0, radius / 5.0 / cw))
+        rr = ((cell.col - ccx) ** 2 + (cell.row - ccy) ** 2) ** 0.5
+        hot = max(0.0, 1.0 - rr / hot_span)
         col = palette.mix(palette.GOLD, palette.GOLD_WHITE,
                           min(1.0, 0.10 + 0.55 * hot))
-        frame.stamp(atlas.mask(str(cell.char)), x0 + cell.col * cw,
-                    y0 + cell.row * ch, col, gain * (0.40 + 0.75 * v))
+        frame.stamp(atlas.mask(str(cell.char)),
+                    x0 + cell.col * cw, y0 + cell.row * ch,
+                    col, gain * (0.40 + 0.75 * v))
         drawn += 1
     for i in range(10):
         frame.line(pts[i], pts[(i + 1) % 10], palette.GOLD_WHITE,
@@ -282,9 +295,10 @@ def draw_topper(frame: FloatFrame, grid: Grid, cx: float, cy: float,
     # halo and four elegant spikes
     frame.spot(cx, cy, radius * 1.9, radius * 1.9, palette.GOLD,
                0.09 * gain, 2.6)
-    frame.spot(cx, cy, radius * 0.55, radius * 0.55, palette.GOLD_LIGHT,
-               0.16 * gain, 2.0)
-    for k, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+    frame.spot(cx, cy, radius * 0.55, radius * 0.55,
+               palette.GOLD_LIGHT, 0.16 * gain, 2.0)
+    spikes = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    for k, (dx, dy) in enumerate(spikes):
         far = radius * (1.55 if k == 2 else 1.25)
         frame.line((cx, cy), (cx + dx * far, cy + dy * far),
                    palette.GOLD_LIGHT, 0.09 * gain, width=1.6)
@@ -294,25 +308,27 @@ def draw_topper(frame: FloatFrame, grid: Grid, cx: float, cy: float,
             frame.stamp(atlas.mask("+" if t < 0.5 else "."),
                         int(cx + dx * 12.0 * s) - cw // 2,
                         int(cy + dy * 12.0 * s) - ch // 2,
-                        palette.GOLD_WHITE, gain * (1.0 - t) ** 1.6 * 0.5)
+                        palette.GOLD_WHITE,
+                        gain * (1.0 - t) ** 1.6 * 0.5)
             drawn += 1
     return drawn
 
 
-def draw_tree(frame: FloatFrame, grid: Grid, tree: TreeGeometry, t: float,
-              *, yaw: float = 0.0, pitch: float = 0.0, grow: float = 1.0,
-              gold: float = 0.0, gain: float = 1.0,
+def draw_tree(frame: FloatFrame, grid: Grid, tree: TreeGeometry,
+              t: float, *, yaw: float = 0.0, pitch: float = 0.0,
+              grow: float = 1.0, gold: float = 0.0,
+              gain: float = 1.0,
               center: tuple[float, float] = (540.0, 690.0),
               focal: float = 1500.0, dist: float = 9.4,
               scale: float = 1.0, topper: bool = True,
               topper_grid: Grid | None = None) -> dict:
-    """Draw the tree; returns telemetry (letters drawn, rotation in degrees)."""
+    """Draw the tree; returns its letters and rotation."""
     deg = float(np.degrees(yaw)) % 360.0
     if gain <= 0.0 or grow <= 0.0:
         return {"letters": 0, "rotation": deg}
     p = rotate(tree.xyz, yaw=yaw, pitch=pitch)
-    xy, near = project(p, yaw=0.0, pitch=0.0, dist=dist, focal=focal,
-                       center=center, scale=scale)
+    xy, near = project(p, yaw=0.0, pitch=0.0, dist=dist,
+                       focal=focal, center=center, scale=scale)
 
     reveal = tree.xyz[:, 1] / (tree.height + 0.8)
     visible = reveal <= grow * 1.10
@@ -324,22 +340,24 @@ def draw_tree(frame: FloatFrame, grid: Grid, tree: TreeGeometry, t: float,
     rim = np.clip((lam - 0.70) / 0.30, 0.0, 1.0)
     warm = np.array(palette.GOLD_LIGHT, dtype=np.float32)
     colors = tree.colors * shade[:, None]
-    colors = colors * (1.0 - rim[:, None] * 0.45) + warm * (rim[:, None] * 0.45)
+    colors = (colors * (1.0 - rim[:, None] * 0.45)
+              + warm * (rim[:, None] * 0.45))
 
     if gold > 0.0:
         g = np.array(palette.GOLD_LIGHT, dtype=np.float32)
-        mask = (tree.kind == 0).reshape(-1, 1)
+        needle = (tree.kind == 0).reshape(-1, 1)
         amt = (0.10 + 0.24 * rim)[:, None] * min(1.0, gold)
-        colors = np.where(mask, colors * (1.0 - amt) + g * amt, colors)
+        mixed = colors * (1.0 - amt) + g * amt
+        colors = np.where(needle, mixed, colors)
 
-    tw = 0.74 + 0.26 * np.sin(tree.phase + t * (1.3 + tree.phase % 1.1))
+    tw = 0.74 + 0.26 * np.sin(tree.phase + t * 1.3)
     depth = np.clip(0.42 + 0.85 * near, 0.10, 1.60)
     layer = 0.80 + 0.20 * np.sin(tree.xyz[:, 1] * 15.0 - 1.2)
     amps = tree.gain * tw * depth * edge * layer * gain
 
-    tables = [dict.fromkeys(range(len(t)), t) for t in CHARS_BY_KIND]
-    lvl = np.clip((amps * 5.2).astype(np.int32), 1,
-                  np.array([len(t) - 1 for t in CHARS_BY_KIND])[tree.kind])
+    limits = np.array([len(c) - 1 for c in CHARS_BY_KIND])
+    lvl = (amps * 5.2).astype(np.int32)
+    lvl = np.clip(lvl, 1, limits[tree.kind])
     order = np.argsort(near)
     xs = xy[:, 0]
     ys = xy[:, 1]
@@ -360,7 +378,11 @@ def draw_tree(frame: FloatFrame, grid: Grid, tree: TreeGeometry, t: float,
         if tree.kind[i] == 2:
             gems.append((x, y, colors[i], amps[i]))
     for x, y, c, a in gems:
-        frame.spot(x + 4, y + 7, 30.0, 30.0, c, 0.22 * min(a, 1.8), 2.2)
+        frame.spot(x + 4, y + 7, 30.0, 30.0, c,
+                   0.22 * min(a, 1.8), 2.2)
+
+    # a few needles carry a real glint, so the tree sparkles as it
+    # turns
     for i in order:
         if tree.phase[i] < 5.90 or not visible[i] or amps[i] < 0.20:
             continue
@@ -368,39 +390,44 @@ def draw_tree(frame: FloatFrame, grid: Grid, tree: TreeGeometry, t: float,
                    0.30 * float(amps[i]), 1.8)
 
     if topper and grow > 0.86:
-        top = rotate(np.array([[0.0, tree.height + 0.42, 0.0]],
-                              dtype=np.float32), yaw, pitch)
+        top = np.array([[0.0, tree.height + 0.42, 0.0]],
+                       dtype=np.float32)
+        top = rotate(top, yaw, pitch)
         txy, _ = project(top, yaw=0.0, dist=dist, focal=focal,
                          center=center, scale=scale)
         tx, ty = float(txy[0, 0]), float(txy[0, 1])
         pulse = 0.94 + 0.06 * math.sin(t * 2.1)
         tgrid = topper_grid or grid
-        n_drawn += draw_topper(frame, tgrid, tx, ty, 96.0 * scale * pulse,
-                               gain * smoothstep(0.86, 1.0, grow) * 0.95)
+        lift = smoothstep(0.86, 1.0, grow) * 0.95
+        n_drawn += draw_topper(frame, tgrid, tx, ty,
+                               96.0 * scale * pulse, gain * lift)
     return {"letters": n_drawn, "rotation": deg}
 
 
 def ground_light(frame: FloatFrame, t: float, gain: float,
-                 center: tuple[float, float] = (540.0, 1112.0)) -> None:
+                 center=(540.0, 1112.0)) -> None:
     """A pool of gold under the tree, breathing slowly."""
     if gain <= 0:
         return
     breath = 0.90 + 0.10 * math.sin(t * 1.1)
     cx, cy = center
-    frame.spot(cx, cy, 330.0, 54.0, palette.GOLD, 0.15 * gain * breath, 2.4)
+    frame.spot(cx, cy, 330.0, 54.0, palette.GOLD,
+               0.15 * gain * breath, 2.4)
     frame.spot(cx, cy - 6, 150.0, 20.0, palette.GOLD_LIGHT,
                0.12 * gain * breath, 2.0)
 
 
 def light_rain(frame: FloatFrame, grid: Grid, t: float, *,
-               top_row: float = 60.0, bottom_row: float | None = None,
-               count: int = 220, gain: float = 0.5, seed: int = 3) -> int:
+               top_row: float = 60.0,
+               bottom_row: float | None = None,
+               count: int = 220, gain: float = 0.5,
+               seed: int = 3) -> int:
     """Vertical motes drifting down behind the tree."""
     if gain <= 0:
         return 0
     atlas = grid.atlas
     rng = np.random.default_rng(seed)
-    bottom = float(bottom_row if bottom_row is not None else grid.rows)
+    bottom = float(grid.rows if bottom_row is None else bottom_row)
     cols = rng.integers(0, grid.cols, count)
     phase = rng.random(count)
     speed = 0.05 + rng.random(count) * 0.12
@@ -410,21 +437,28 @@ def light_rain(frame: FloatFrame, grid: Grid, t: float, *,
         span = max(1.0, bottom - top_row)
         row = top_row + ((phase[i] + speed[i] * t) % 1.0) * span
         fade = 1.0 - (row - top_row) / span
-        ch = "|" if tone[i] > 0.78 else (":" if tone[i] > 0.4 else ".")
-        col = palette.mix(palette.AURORA_ICE, palette.GOLD_LIGHT, tone[i])
-        frame.stamp(atlas.mask(ch), grid.cell_x(cols[i]), grid.cell_y(row),
-                    col, gain * (0.22 + 0.78 * fade))
+        if tone[i] > 0.78:
+            ch = "|"
+        elif tone[i] > 0.4:
+            ch = ":"
+        else:
+            ch = "."
+        col = palette.mix(palette.AURORA_ICE, palette.GOLD_LIGHT,
+                          tone[i])
+        frame.stamp(atlas.mask(ch), grid.cell_x(cols[i]),
+                    grid.cell_y(row), col,
+                    gain * (0.22 + 0.78 * fade))
         drawn += 1
     return drawn
 
 
 def soft_glow(frame: FloatFrame, t: float, intensity: float,
               center=(540.0, 700.0)) -> None:
-    """The 흐려짐 bloom that pools light around the tree before the gold."""
+    """The soft bloom that pools light before the gold arrives."""
     if intensity <= 0:
         return
     breath = 0.92 + 0.08 * math.sin(t * 1.7)
-    frame.spot(center[0], center[1], 430.0, 400.0, palette.GOLD_DEEP,
-               0.09 * intensity * breath, 2.2)
-    frame.spot(center[0], center[1] - 150, 200.0, 200.0, palette.GOLD_ROSE,
-               0.06 * intensity, 2.2)
+    frame.spot(center[0], center[1], 430.0, 400.0,
+               palette.GOLD_DEEP, 0.09 * intensity * breath, 2.2)
+    frame.spot(center[0], center[1] - 150, 200.0, 200.0,
+               palette.GOLD_ROSE, 0.06 * intensity, 2.2)

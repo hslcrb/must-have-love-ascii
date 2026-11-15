@@ -1,9 +1,10 @@
 """Act 5: the lyrics, drawn as ChosunGu characters.
 
-Each block is one lyric card. The lines are short (four to six syllables),
-set large in 조선굴림체 and re-sampled onto a fine character grid, so the Hangul
-strokes become rows of block shades that still read as letters. Every card has
-its own motion: gold glitter, a wave, sparkles, a rainbow shift.
+Each block is one lyric card. The lines are short, four to six
+syllables, set large in ChosunGu and re-sampled onto a fine
+character grid, so the Hangul strokes become rows of block shades
+that still read as letters. Every card has its own motion: gold
+glitter, a wave, sparkles or a rainbow.
 """
 from __future__ import annotations
 
@@ -13,12 +14,13 @@ from pathlib import Path
 
 from .. import palette
 from ..ascii_lyrics import Cell, TextRaster, draw_cells
-from ..engine.easing import clamp01, ease_in_out_sine, ease_out_cubic
+from ..engine.easing import (clamp01, ease_in_out_sine,
+                             ease_out_cubic)
 from ..engine.image import FloatFrame, Grid
 
 EFFECTS = ("gold", "wave", "sparkle", "rainbow")
 SAFE = 88          # px kept clear on each side of the frame
-MAX_CHARS = 6      # syllables per line, per the brief
+MAX_CHARS = 6      # syllables per line
 
 
 @dataclass
@@ -29,7 +31,7 @@ class LyricBlock:
 
     def __post_init__(self):
         if self.effect not in EFFECTS:
-            raise ValueError(f"unknown lyric effect {self.effect!r}")
+            raise ValueError(f"bad lyric effect {self.effect!r}")
 
 
 @dataclass
@@ -41,7 +43,8 @@ class LyricSheet:
         blocks: list[LyricBlock] = []
         effect = "gold"
         lines: list[str] = []
-        for raw in Path(path).read_text(encoding="utf-8").splitlines():
+        text = Path(path).read_text(encoding="utf-8")
+        for raw in text.splitlines():
             line = raw.strip()
             if not line or line.startswith("#"):
                 if lines:
@@ -61,10 +64,10 @@ class LyricSheet:
 
 
 def wrap(text: str, limit: int = MAX_CHARS) -> list[str]:
-    """Break a lyric line into short lines of at most `limit` syllables.
+    """Break a line into short lines of at most limit syllables.
 
-    Hangul is counted without spaces; a Latin line keeps its words whole and
-    is only split once it grows past ten letters.
+    Hangul is counted without spaces, Latin words stay whole
+    and only splits once it grows past ten letters.
     """
     hangul = any("\uac00" <= ch <= "\ud7a3" for ch in text)
     limit = limit if hangul else 10
@@ -102,6 +105,7 @@ def _hash01(a: int, b: int, c: float) -> float:
 
 
 def _colour_fn(effect: str, t: float, scale: float):
+    """A colour function per card: warm gold by default."""
     if effect == "gold":
         def fn(cell: Cell, x01: float):
             tw = 0.80 + 0.30 * (0.5 + 0.5 * math.sin(
@@ -113,21 +117,27 @@ def _colour_fn(effect: str, t: float, scale: float):
     elif effect == "wave":
         def fn(cell: Cell, x01: float):
             k = 0.5 + 0.5 * math.sin(t * 2.1 + x01 * 5.5)
-            c = palette.mix(palette.GOLD_LIGHT, palette.AURORA_ICE, 0.16 * k)
-            return palette.scale(c, (0.80 + 0.45 * cell.ink) * scale)
+            c = palette.mix(palette.GOLD_LIGHT, palette.AURORA_ICE,
+                            0.16 * k)
+            boost = 0.80 + 0.45 * cell.ink
+            return palette.scale(c, boost * scale)
 
     elif effect == "sparkle":
         def fn(cell: Cell, x01: float):
-            h = _hash01(cell.col, cell.row, math.floor(t * 8.0) * 0.37)
+            clock = math.floor(t * 8.0) * 0.37
+            h = _hash01(cell.col, cell.row, clock)
             if h > 0.955:
-                return palette.scale(palette.GOLD_WHITE, 2.2 * scale)
+                flash = palette.GOLD_WHITE
+                return palette.scale(flash, 2.2 * scale)
             c = palette.mix(palette.GOLD, palette.GOLD_ROSE,
                             0.14 + 0.16 * math.sin(t * 2.4))
-            return palette.scale(c, (0.76 + 0.55 * cell.ink) * scale)
+            boost = 0.76 + 0.55 * cell.ink
+            return palette.scale(c, boost * scale)
 
     else:  # rainbow, still allowed to lean royal gold
         def fn(cell: Cell, x01: float):
-            c = palette.wheel(x01 * 0.55 + t * 0.09 + cell.row * 0.02)
+            pos = x01 * 0.55 + t * 0.09 + cell.row * 0.02
+            c = palette.wheel(pos)
             c = palette.mix(palette.GOLD_LIGHT, c, 0.34)
             return palette.scale(c, (0.82 + 0.5 * cell.ink) * scale)
 
@@ -145,8 +155,8 @@ def _dy_fn(effect: str, t: float):
 
 
 def layout(raster: TextRaster, lines: list[str], width: int,
-           top_size: int = 168):
-    """Pick one size for the card so no line can touch the frame edge."""
+           top_size: int = 168) -> int:
+    """Pick one size so no line can reach the frame edge."""
     room = width - 2 * SAFE
     size = top_size
     for line in lines:
@@ -156,10 +166,11 @@ def layout(raster: TextRaster, lines: list[str], width: int,
 
 def draw_block(frame: FloatFrame, grid: Grid, raster: TextRaster,
                block: LyricBlock, t: float, *, t_local: float = 0.0,
-               dur: float = 4.0, fade_in: float = 0.9,
-               fade_out: float = 0.6, gain: float = 1.0,
-               top: int = 700, line_gap: int = 30) -> dict:
-    """Draw one lyric card, centred, never wider than the safe area."""
+               dur: float = 4.8, fade_in: float = 0.22,
+               fade_out: float = 0.35, gain: float = 1.0,
+               top: int = 700, line_gap: int = 30,
+               line_step: float = 2.4) -> dict:
+    """Draw one card, centred, inside the safe area."""
     if gain <= 0.0:
         return {"letters": 0}
     appear = ease_in_out_sine(clamp01(t_local / fade_in))
@@ -176,31 +187,43 @@ def draw_block(frame: FloatFrame, grid: Grid, raster: TextRaster,
     colour = _colour_fn(block.effect, t, gain * alpha * 1.30)
     dy_fn = _dy_fn(block.effect, t)
 
-    # measure the whole card so it can be centred vertically as one block
+    # measure the whole card so it can be centred vertically as one
+    # block
     card = []
     total_h = 0
     for line in lines:
         cells, (cols, rows) = raster.rasterize(line, size=size,
-                                               max_width=frame.width)
-        w = cols * raster.cell_w
-        card.append((cells, w, rows))
+            max_width=frame.width)
+        card.append((cells, cols * raster.cell_w, rows))
         total_h += rows * raster.cell_h + line_gap
     total_h -= line_gap
     y = int(top - total_h * 0.5)
 
+    # the glow breathes with the bar, so the card lands on the beat
+    beat = 1.0 + 0.18 * math.exp(-3.2 * (t % line_step))
     frame.spot(frame.width * 0.5, top, 420.0, total_h * 0.75,
-               palette.GOLD, 0.11 * alpha, 2.2)
+               palette.GOLD, 0.11 * alpha * beat, 2.2)
     frame.spot(frame.width * 0.5, top, 210.0, total_h * 0.42,
-               palette.GOLD_LIGHT, 0.07 * alpha, 2.2)
+               palette.GOLD_LIGHT, 0.07 * alpha * beat, 2.2)
+
+    # a line lands on every bar; the block slides down half a row
+    # while only one line is up, so the words stay centred
+    reveals = []
+    for i in range(len(card)):
+        step = clamp01((t_local - i * line_step) / 0.30)
+        reveals.append(min(1.0, ease_out_cubic(step) * 1.06))
+    row_h = card[0][2] * raster.cell_h + line_gap
+    shift = 0.0
+    if len(card) > 1:
+        shift = row_h * 0.5 * (1.0 - reveals[1])
+    y = int(top - total_h * 0.5 + shift)
 
     drawn = 0
     for i, (cells, w, rows) in enumerate(card):
         x0 = max(SAFE, int(round((frame.width - w) * 0.5)))
-        delay = 0.18 * i
-        step = clamp01((t_local - delay) / max(0.30, fade_in - 0.1))
-        reveal = min(1.0, ease_out_cubic(step) * 1.06)
         drawn += draw_cells(frame, grid, cells, x0, y, gain=1.0,
-                            color_fn=colour, dy_fn=dy_fn, reveal=reveal)
+                            color_fn=colour, dy_fn=dy_fn,
+                            reveal=reveals[i])
         y += rows * raster.cell_h + line_gap
     return {"letters": drawn, "alpha": alpha, "size": size}
 
@@ -217,7 +240,7 @@ def draw_title(frame: FloatFrame, grid: Grid, raster: TextRaster,
     gap = 26
     for line in lines:
         cells, (cols, rows) = raster.rasterize(line, size=size,
-                                               max_width=frame.width)
+            max_width=frame.width)
         card.append((cells, cols * raster.cell_w, rows))
         total_h += rows * raster.cell_h + gap
     total_h -= gap
