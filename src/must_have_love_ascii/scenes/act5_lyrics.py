@@ -117,8 +117,8 @@ def _colour_fn(effect: str, t: float, scale: float):
     elif effect == "wave":
         def fn(cell: Cell, x01: float):
             k = 0.5 + 0.5 * math.sin(t * 2.1 + x01 * 5.5)
-            c = palette.mix(palette.GOLD_LIGHT, palette.AURORA_ICE,
-                            0.16 * k)
+            c = palette.mix(palette.GOLD, palette.AURORA_ICE,
+                            0.10 + 0.10 * k)
             boost = 0.80 + 0.45 * cell.ink
             return palette.scale(c, boost * scale)
 
@@ -138,7 +138,7 @@ def _colour_fn(effect: str, t: float, scale: float):
         def fn(cell: Cell, x01: float):
             pos = x01 * 0.55 + t * 0.09 + cell.row * 0.02
             c = palette.wheel(pos)
-            c = palette.mix(palette.GOLD_LIGHT, c, 0.34)
+            c = palette.mix(palette.GOLD, c, 0.30)
             return palette.scale(c, (0.82 + 0.5 * cell.ink) * scale)
 
     return fn
