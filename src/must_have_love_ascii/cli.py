@@ -29,6 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="output video (or .png when --still is given)")
     p.add_argument("--audio", default=None,
                    help="your own recording of the song (mp3/m4a/wav); default: built-in synth score")
+    p.add_argument("--audio-start", type=float, default=0.0, metavar="SECONDS",
+                   help="start this far into the audio file, e.g. 106 for 1:46")
     p.add_argument("--fps", type=int, default=30, help="frames per second (default 30)")
     p.add_argument("--duration", type=float, default=DURATION,
                    help=f"length in seconds (default {DURATION:g})")
@@ -100,7 +102,9 @@ def run(argv: list[str]) -> int:
 
     out = Path(args.out)
     print(f"· rendering {args.duration:g}s at {args.fps} fps → {out}")
-    renderer.render(out, audio=args.audio, mute=args.mute, progress=not args.quiet, start=args.start, end=args.end)
+    renderer.render(out, audio=args.audio, mute=args.mute,
+                    progress=not args.quiet, start=args.start,
+                    end=args.end, audio_start=args.audio_start)
     size = out.stat().st_size / 1e6 if out.exists() else 0.0
     print(f"✓ {out}  ({size:.1f} MB)")
     return 0

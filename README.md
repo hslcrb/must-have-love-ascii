@@ -113,6 +113,7 @@ python3 main.py --fetch-fonts
 
 python3 main.py                                     # output/..._1080x1920.mp4
 python3 main.py --audio ~/Music/MustHaveLove.mp3    # 내가 가진 음원으로
+python3 main.py --audio must_have_love.mp3 --audio-start 106  # 1:46부터 40초
 python3 main.py --still 16.9 --out card1.png        # 한 장만 미리보기
 python3 main.py --stills output/stills              # 6개 키 프레임
 ```
@@ -126,6 +127,7 @@ ffmpeg가 없으면 `pip install imageio-ffmpeg`가 함께 설치한 바이너�
 |---|---|---|
 | `--out` | `output/must_have_love_ascii_1080x1920.mp4` | 출력 경로 (`--still`이면 PNG) |
 | `--audio` | (내장 신스) | 사용자 음원 파일. 길이만큼 잘라 페이드 후 결합 |
+| `--audio-start` | `0` | 그 음원에서 몇 초부터 쓸지 (1:46은 `106`) |
 | `--fps` | `30` | 프레임레이트 |
 | `--duration` | `40` | 총 길이(초) |
 | `--still SEC` | - | 해당 시각 한 프레임만 렌더 |

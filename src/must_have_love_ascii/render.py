@@ -308,6 +308,7 @@ class Renderer:
         progress: bool = True,
         start: float = 0.0,
         end: float | None = None,
+        audio_start: float = 0.0,
     ) -> Path:
         out = Path(out)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -328,7 +329,8 @@ class Renderer:
             f"{self.width}x{self.height}", "-r", str(self.fps), "-i", "-",
         ]
         if audio_path is not None:
-            cmd += ["-ss", f"{start:.3f}", "-i", str(audio_path),
+            offset = start + max(0.0, audio_start)
+            cmd += ["-ss", f"{offset:.3f}", "-i", str(audio_path),
                     "-c:a", "aac", "-b:a", "192k", "-shortest"]
         else:
             cmd += ["-an"]
