@@ -8,6 +8,8 @@ form the publisher ships.
 Fetch it once:
 
 ```bash
+python3 main.py --fetch-fonts
+# or, if you installed the package:
 python3 -m must_have_love_ascii.fonts --fetch
 ```
 

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "must-have-love-ascii"
+version = "1.0.0"
+description = "9:16 ASCII-art music video generator: four acts of light, a 3D ASCII Christmas tree and Korean lyrics rasterised from ChosunGu into characters."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Rheehose", url = "https://github.com/hslcrb" }]
+keywords = ["ascii-art", "generative-art", "music-video", "korean", "pillow", "numpy"]
+dependencies = ["numpy>=1.24", "Pillow>=10.0", "imageio-ffmpeg>=0.4.9"]
+
+[project.scripts]
+must-have-love = "must_have_love_ascii.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

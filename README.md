@@ -81,7 +81,7 @@ cd must-have-love-ascii
 pip install -r requirements.txt
 
 # 조선굴림체 내려받기 (최초 1회, 약 5 MB)
-python3 -m must_have_love_ascii.fonts --fetch
+python3 main.py --fetch-fonts
 
 python3 main.py                       # output/must_have_love_ascii_1080x1920.mp4
 python3 main.py --audio ~/Music/MustHaveLove.mp3   # 내가 가진 음원으로
@@ -150,7 +150,7 @@ PART gold
 * **조선굴림체(ChosunGu)**: 지적재산권은 (주)조선일보사에 있습니다. 개인·기업
   누구나 무료로 쓸 수 있고 다른 사람에게 배포할 수 있지만, **수정하거나 팔 수는
   없습니다**. 그래서 이 저장소는 폰트 파일을 커밋하지 않고
-  `python3 -m must_have_love_ascii.fonts --fetch`로 공식 배포처
+  `python3 main.py --fetch-fonts`로 공식 배포처
   ([event.chosun.com](https://event.chosun.com/100/100font.html))에서 받아 쓰게 했습니다.
 * **〈Must Have Love〉**: 2006년 SG 워너비 & 브라운아이드걸스. 가사는 팬 메이드
   아스키 트리뷰트용으로 일부 인용했고, 모든 권리는 작사가·가수·레이블에 있습니다.

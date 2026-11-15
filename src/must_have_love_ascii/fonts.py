@@ -26,7 +26,16 @@ from pathlib import Path
 
 from PIL import ImageFont
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+def _find_repo_root() -> Path:
+    """The checkout that contains main.py and lyrics/ (falls back to cwd)."""
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "main.py").exists() and (parent / "lyrics").exists():
+            return parent
+    return Path.cwd()
+
+
+REPO_ROOT = _find_repo_root()
 ASSET_FONT_DIR = REPO_ROOT / "assets" / "fonts"
 
 CHOSUNGU_ZIP_URL = "https://fontdown.chosun.com/100/ChosunGu.zip"

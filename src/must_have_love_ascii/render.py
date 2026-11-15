@@ -28,7 +28,7 @@ from .scenes import act1_stars, act2_streaks, act3_scurve, act4_tree, act5_lyric
 from .scenes.sky import Sky, StarField
 from .timeline import DURATION, cue_at, moment, stage_at
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = fonts.REPO_ROOT
 
 
 def ffmpeg_exe() -> str:
