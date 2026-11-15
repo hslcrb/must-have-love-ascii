@@ -1,0 +1,25 @@
+# Must Have Love (우리들의 겨울) — SG 워너비 & 브라운아이드걸스 (2006)
+#
+# Lyric excerpt used for a fan-made ASCII tribute. All rights to the song,
+# the lyrics and the recordings belong to the writers, the artists and their
+# label. Replace the lines below with your own text and the renderer will
+# follow (see --lyrics).
+#
+# Format:  "PART <effect>" starts a block; following non-empty lines are shown
+# together as one lyric card. Effects: gold | wave | sparkle | rainbow.
+
+PART gold
+함께 있단 이유로 행복했었던
+우리들의 겨울날의 소중한 기억들
+
+PART wave
+좋은 날엔 언제나 네가 있기에
+잊을 수 없는 Memories
+
+PART sparkle
+말을 하지 않아도 알 수 있잖아
+나를 항상 웃게 하는 너만 있으면 돼
+
+PART rainbow
+Ring the bells, sing the song
+this season is the time for love

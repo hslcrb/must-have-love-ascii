@@ -1,0 +1,20 @@
+# rendered output
+output/
+*.mp4
+*.wav
+
+# ChosunGu is downloaded, not vendored (see assets/fonts/README.md)
+assets/fonts/*.TTF
+assets/fonts/*.ttf
+assets/fonts/*.otf
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# os
+.DS_Store
+Thumbs.db
