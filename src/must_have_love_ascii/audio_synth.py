@@ -142,9 +142,9 @@ def compose(duration: float = 40.0, bpm: float = 100.0,
             seed: int = 5) -> np.ndarray:
     """Build the whole score for ``duration`` seconds, cut to the same bars.
 
-    The picture cuts on 2.4 s bars (a 6/8 measure of the song at 150 eighth
-    notes a minute), so the score uses 4/4 at 100 bpm: identical bar length,
-    and every lyric line gets a bell on its downbeat.
+    The picture cuts on 2.4 s bars (a 6/8 measure of the song at 150
+    eighth notes a minute), so the score uses 4/4 at 100 bpm: identical
+    bar length, and every lyric line gets a bell when it lands.
     """
     rng = np.random.default_rng(seed)
     beat = 60.0 / bpm
@@ -157,10 +157,10 @@ def compose(duration: float = 40.0, bpm: float = 100.0,
         bass_name, chord_names = PROGRESSION[b % len(PROGRESSION)]
         chord = [n(x) for x in chord_names]
 
-        intro = t_bar < 6.0
-        build = 6.0 <= t_bar < 11.0
-        full = 11.0 <= t_bar < 36.0
-        outro = t_bar >= 36.0
+        intro = t_bar < 6.6
+        build = 6.6 <= t_bar < 13.1
+        full = 13.1 <= t_bar < 32.8
+        outro = t_bar >= 32.8
 
         # --- pad -------------------------------------------------------
         pad_gain = 0.0
@@ -209,20 +209,28 @@ def compose(duration: float = 40.0, bpm: float = 100.0,
         if full:
             for k in range(8):
                 sc.add(sleigh(0.16, rng=rng), t_bar + k * beat * 0.5, gain=0.12 if k % 2 else 0.18, pan=0.4)
-        if 11.0 <= t_bar < 36.0 and b % 2 == 0:
+        if 13.1 <= t_bar < 36.0 and b % 2 == 0:
             sc.add(kick(), t_bar, gain=0.42)
             sc.add(kick(), t_bar + beat * 2, gain=0.32)
 
-    # --- lyric accents: a bell on the downbeat of every lyric line ----
-    from .timeline import LYRIC_LINES, LINES_PER_CARD
-    for i, at in enumerate(LYRIC_LINES):
-        if at >= duration:
-            continue
-        card = i % LINES_PER_CARD == 0
-        name = "G5" if card else "C6"
-        sc.add(fm_bell(n(name), 1.4, decay=0.8), at,
-               gain=0.22 if card else 0.12, pan=-0.15 if card else 0.2)
-        sc.add(sleigh(0.14, rng=rng), at, gain=0.10, pan=0.35)
+    # --- lyric accents: a bell on every line the lyric file places ----
+    from .scenes.act5_lyrics import LyricSheet
+    path = Path(__file__).resolve().parents[2] / "lyrics"
+    sheet = (LyricSheet.load(path / "must_have_love.txt")
+             if (path / "must_have_love.txt").exists() else None)
+    for block in (sheet.blocks if sheet else []):
+        start = max(0.05, block.start)
+        step = min(1.9, 0.42 * block.hold)
+        for j in range(len(block.lines)):
+            at = start + j * step
+            if at >= duration:
+                continue
+            first = j == 0
+            name = "G5" if first else "C6"
+            sc.add(fm_bell(n(name), 1.4, decay=0.8), at,
+                   gain=0.22 if first else 0.12,
+                   pan=-0.15 if first else 0.2)
+            sc.add(sleigh(0.14, rng=rng), at, gain=0.10, pan=0.35)
 
     # --- outro flourish: a last bell chord and a rising arpeggio ------
     t_end = max(0.0, duration - 2.6)

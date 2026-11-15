@@ -23,9 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 68
 
 FILES = (
-    "src/must_have_love_ascii/scenes/act1_stars.py",
-    "src/must_have_love_ascii/scenes/act2_streaks.py",
-    "src/must_have_love_ascii/scenes/act3_scurve.py",
+    "src/must_have_love_ascii/scenes/gifts.py",
+    "src/must_have_love_ascii/scenes/bells.py",
     "src/must_have_love_ascii/scenes/act4_tree.py",
     "src/must_have_love_ascii/scenes/act5_lyrics.py",
     "must_have_love.py",

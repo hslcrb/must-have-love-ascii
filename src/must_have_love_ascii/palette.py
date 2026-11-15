@@ -61,6 +61,45 @@ PEARL = hex_rgb("#fff4d6")
 TRUNK = hex_rgb("#6b4525")
 TRUNK_DARK = hex_rgb("#3a2413")
 
+# ---------------------------------------------------------------- the props
+#: the wrapped presents: a saturated body, a deep side and a bright ribbon
+GIFT_RED = hex_rgb("#ff2f4a")
+GIFT_RED_DEEP = hex_rgb("#a8122c")
+GIFT_SCARLET = hex_rgb("#ff5a3c")
+GIFT_EMERALD = hex_rgb("#19e07a")
+GIFT_EMERALD_DEEP = hex_rgb("#0a7a44")
+GIFT_SAPPHIRE = hex_rgb("#3f7bff")
+GIFT_SAPPHIRE_DEEP = hex_rgb("#1d3f9e")
+GIFT_VIOLET = hex_rgb("#a865ff")
+GIFT_VIOLET_DEEP = hex_rgb("#5b2aa8")
+GIFT_ROSE = hex_rgb("#ff6fae")
+GIFT_ROSE_DEEP = hex_rgb("#a82f68")
+GIFT_TEAL = hex_rgb("#1fd8d0")
+GIFT_TEAL_DEEP = hex_rgb("#0b6e77")
+
+RIBBON_GOLD = hex_rgb("#ffd867")
+RIBBON_SILVER = hex_rgb("#f2f7ff")
+RIBBON_ROSE = hex_rgb("#ff9ec4")
+
+#: candy canes, bells, snow and the light of the pyrotechnics
+CANDY_RED = hex_rgb("#ff3347")
+CANDY_WHITE = hex_rgb("#fff6ec")
+BELL_GOLD = hex_rgb("#ffc94a")
+BELL_DEEP = hex_rgb("#9a5c0e")
+BELL_WHITE = hex_rgb("#fff8dc")
+SNOW = hex_rgb("#f4f9ff")
+SNOW_ICE = hex_rgb("#b6dcff")
+SPARK_PINK = hex_rgb("#ff8ad0")
+SPARK_CYAN = hex_rgb("#8ce8ff")
+SPARK_LIME = hex_rgb("#b6ff9a")
+
+#: the little lights on the tree: each bulb one of these
+CHERRY = hex_rgb("#ff4d6d")
+ICE_BLUE = hex_rgb("#5fc8ff")
+LIME = hex_rgb("#86ff5c")
+VIOLET_LIGHT = hex_rgb("#c08bff")
+ROSE_LIGHT = hex_rgb("#ff9ecf")
+
 # ---------------------------------------------------------------- royal gold
 GOLD_DEEP = hex_rgb("#8a5a12")
 GOLD = hex_rgb("#ffc23c")
@@ -87,6 +126,19 @@ AURORA_WHEEL = (
     AURORA_MAGENTA,
     AURORA_ROSE,
     AURORA_AMBER,
+)
+
+#: the fireworks: a jewel burst reads better than a white one
+BURST_WHEEL = (
+    GOLD,
+    RUBY,
+    EMERALD,
+    SAPPHIRE,
+    AMETHYST,
+    TOPAZ,
+    SPARK_PINK,
+    SPARK_CYAN,
+    GOLD_WHITE,
 )
 
 

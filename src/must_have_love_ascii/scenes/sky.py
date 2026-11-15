@@ -68,6 +68,12 @@ class Sky:
         bottom = np.array(palette.SKY_BOTTOM, dtype=np.float32)
         self.base = (top * (1.0 - y) + bottom * y)[:, None, :].astype(np.float32)
         self.vignette = self._make_vignette()
+        # a soft dark backdrop behind the tree, so the lit cone keeps
+        # its contrast against the aurora
+        yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+        d = (((xx - width * 0.5) / (width * 0.34)) ** 2
+             + ((yy - height * 0.40) / (height * 0.34)) ** 2)
+        self.backdrop = (1.0 - 0.42 * np.exp(-d))[:, :, None]
         self.bokeh = self._make_bokeh(rng, count=64)
 
     # ------------------------------------------------------------------
@@ -146,7 +152,7 @@ class Sky:
             bg += halo[:, :, None] * np.array(palette.GOLD_DEEP,
                                               dtype=np.float32) * (0.62 * gold)
 
-        return bg * dark
+        return bg * dark * self.backdrop
 
     def _aurora(self, t: float, gain: float, wheel_pos: float) -> np.ndarray:
         w, h = self.width, self.height

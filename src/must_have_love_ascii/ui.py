@@ -36,6 +36,7 @@ def draw_telemetry(
     fps: int = 30,
     art_height: int = 1215,
     gain: float = 1.0,
+    clock: str | None = None,
 ) -> None:
     if gain <= 0.01:
         return
@@ -65,13 +66,18 @@ def draw_telemetry(
         d.text((x + 92, yy), value, font=small, fill=blend(BRIGHT, 0.88))
         yy += 23
 
-    # clock, top right
+    # clock, top right: the record's own time, and the video's under it
     label_t = f"t  {t:05.2f}s"
     tw = small.getlength(label_t)
     dot_x = canvas.width - tw - 64
     a = 0.55 + 0.45 * pulse(t, 1.6)
-    d.ellipse([dot_x, y + 8, dot_x + 9, y + 17], fill=(255, 196, 92, int(255 * a * gain)))
-    d.text((canvas.width - tw - 42, y + 1), label_t, font=small, fill=blend((225, 232, 244), 0.9))
+    d.ellipse([dot_x, y + 8, dot_x + 9, y + 17],
+              fill=(255, 196, 92, int(255 * a * gain)))
+    d.text((canvas.width - tw - 42, y + 1), label_t, font=small,
+           fill=blend((225, 232, 244), 0.9))
+    if clock:
+        d.text((canvas.width - small.getlength(clock) - 42, y + 24),
+               clock, font=tiny, fill=blend((210, 200, 170), 0.72))
 
 
 def draw_credit(canvas: Image.Image, text: str, *, y: int = 1140, gain: float = 1.0, size: int = 24) -> None:

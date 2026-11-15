@@ -1,25 +1,41 @@
 # Must Have Love (우리들의 겨울), SG 워너비 & 브라운아이드걸스 (2006)
 #
 # A fan made ASCII tribute. All rights to the song, the lyrics and the
-# recordings belong to the writers, the artists and their label. Swap the
-# lines below for your own text and the renderer follows (see --lyrics).
+# recordings belong to the writers, the artists and their label.
 #
-# Format: "PART <effect>" starts a card; the lines under it are shown
-# together. Effects: gold | wave | sparkle | rainbow.
-# Keep a line to four or six syllables and it stays large and legible.
+# These are the official lyrics of the chorus the reel uses, placed on
+# the LRC timestamps of the record. The video covers 1:46 to 2:26, so
+# the timestamps below are written exactly as the lyric file has them
+# and the renderer subtracts the 1:46 start.
+#
+# Format:
+#   PART <effect> <mm:ss.cc> <hold seconds>
+#     gold | wave | sparkle | rainbow
+# The lines under a PART are shown together as one card, one line per
+# bar of the song. Keep a line to four to six syllables and it stays
+# large and legible. The break between 2:08 and 2:18 has no vocal, so
+# no card is written for it: the picture carries that stretch alone.
 
-PART gold
-함께 있어서
-행복한 날
+PART gold 01:46.51 6.2
+말을 하지 않아도
+알 수 있잖아
 
-PART wave
-내 안에 담긴
-소중한 너
+PART wave 01:52.64 6.4
+나를 항상 웃게 하는
+너만 있으면 돼
 
-PART sparkle
-너와 나 함께
-라면 언제든
+PART sparkle 01:59.10 6.3
+내 맘을 다 아나 봐
+하늘에서도
 
-PART rainbow
-Must Have
-Love
+PART rainbow 02:05.46 3.0
+세상 가득히
+눈이 와
+
+PART sparkle 02:18.82 5.9
+Ring the bells
+sing the song
+
+PART gold 02:23.85 2.7
+This season is
+the time for love

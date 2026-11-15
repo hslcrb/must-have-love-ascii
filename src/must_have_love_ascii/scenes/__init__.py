@@ -1,12 +1,17 @@
-"""The five scenes of the short.
+"""The scenes of the short.
 
-1. act1_stars   0-3 s     four sparkling stars
-2. act2_streaks 3-6 s     they fall as light streaks
-3. act3_scurve  6-11 s    an S-curve of brightening light
-4. act4_tree    11-19 s   the light blooms into a 3D ASCII tree, then royal gold on an iridescent sky
-5. act5_lyrics  19-37 s   the lyrics as ChosunGu-rasterised ASCII art, closing title
+1. gifts        0-6.6 s   the presents rise and their lids open
+2. bells        6.6-13.1  the golden bells, the snow and the fireworks
+3. act4_tree    all 40 s  the 3D tree, its bulbs and its topper
+4. act5_lyrics  on the LRC timestamps   the lyrics as ASCII art
+5. sky          behind everything       night, aurora, bokeh orbs
+
+The presents, the canes and the bells keep turning after Act 1: what
+changes between the five stages of the badge is how much of each prop
+is up and how bright the sky is (see timeline.py).
 """
-from . import act1_stars, act2_streaks, act3_scurve, act4_tree, act5_lyrics
+from . import act4_tree, act5_lyrics, bells, gifts
 from .sky import Sky, StarField
 
-__all__ = ["act1_stars", "act2_streaks", "act3_scurve", "act4_tree", "act5_lyrics", "Sky", "StarField"]
+__all__ = ["act4_tree", "act5_lyrics", "bells", "gifts", "Sky",
+           "StarField"]

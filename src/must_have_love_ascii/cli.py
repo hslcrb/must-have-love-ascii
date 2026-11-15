@@ -53,9 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-KEY_STILLS = (("act1_sparkles", 1.9), ("act2_streaks", 4.6),
-               ("act3_scurve", 9.2), ("act4_tree_gold", 15.0),
-               ("act5_lyrics", 19.5), ("outro_title", 38.6))
+KEY_STILLS = (("01_gift_boxes", 2.0), ("02_golden_bells", 9.2),
+               ("03_lyric_card", 14.6), ("04_royal_gold_tree", 20.5),
+               ("05_title_break", 27.0), ("06_last_couple", 39.2))
 
 
 def run(argv: list[str]) -> int:

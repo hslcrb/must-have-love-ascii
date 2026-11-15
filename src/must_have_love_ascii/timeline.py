@@ -1,14 +1,14 @@
-"""The clock: where each act sits, which badge is up, and what the panel shows.
+"""The clock: where each act sits, which badge is up, what the panel shows.
 
-The lyric cards are cut to the music. The song is a 6/8 winter pop number at
-about 150 eighth notes a minute, so one bar is 2.4 s; the reel covers the
-recommended 40 s of the record (1:46 to 2:26), and the picture starts on a
-downbeat. Every card therefore starts on a bar line, every line of a card
-starts on the next bar line, and the tree peaks in the bar before the first
-card so the chorus lands on a cut instead of a fade.
-
-Both the picture and the editor panel read from this one table, so the line
-highlighted under the tree is always the code of the act on screen.
+The picture is cut to the record, not to a grid of its own. The reel
+covers 1:46 to 2:26 of Must Have Love, so video time t is song time
+1:46 + t, and the lyric cards start on the LRC timestamps of the
+lyric file (see lyrics/must_have_love.txt). The acts below are the
+scenery: the presents open, the bells arrive, the tree takes over,
+the presents turn in the middle break, and the last chorus is a
+firework. Both the picture and the editor panel read from this one
+table, so the line lit under the tree is the code of the act on
+screen.
 """
 from __future__ import annotations
 
@@ -19,21 +19,13 @@ from .code_panel import CodeCue
 
 SRC = "src/must_have_love_ascii"
 
-#: the pulse the whole piece is cut to: 4/4 at 100 bpm is one bar of 2.4 s,
-#: the same bar a 6/8 measure at 150 eighth notes a minute takes
-BPM = 100.0
-BEAT = 60.0 / BPM            # 0.60 s
-BAR = BEAT * 4.0             # 2.40 s
+#: the record's 1:46 mark, the start of the 40 s the reel uses
+AUDIO_START = 106.0
 
-#: the lyrics: eight lines, two to a card, one line per bar
-LYRIC_START = BAR * 7.0      # 16.8 s
-LINES_PER_CARD = 2
-LYRIC_CARDS = 4
-CARD = BAR * LINES_PER_CARD  # 4.80 s
-LYRIC_END = LYRIC_START + CARD * LYRIC_CARDS   # 36.0 s
-OUTRO_START = LYRIC_END
-LYRIC_LINES = tuple(LYRIC_START + i * BAR
-                    for i in range(LYRIC_CARDS * LINES_PER_CARD))
+#: a bar of the song: 4/4 at 100 bpm, the same 2.4 s as 6/8 at 150
+BPM = 100.0
+BEAT = 60.0 / BPM
+BAR = BEAT * 4.0
 
 
 class Act(NamedTuple):
@@ -44,13 +36,12 @@ class Act(NamedTuple):
 
 
 ACTS: tuple[Act, ...] = (
-    Act("stars", "Act 1 · 별 반짝임", 0.0, 3.0),
-    Act("streaks", "Act 2 · 빛줄기 하강", 3.0, 6.0),
-    Act("scurve", "Act 3 · easeInOut S-커브", 6.0, 11.0),
-    Act("tree", "Act 4 · 아스키 트리 · 로얄 골드라이트", 11.0, LYRIC_START),
-    Act("lyrics", "Act 5 · 조선굴림체 가사 아스키아트", LYRIC_START,
-        LYRIC_END),
-    Act("outro", "Outro · 형형색색", OUTRO_START, 40.0),
+    Act("gifts", "Act 1 · 선물이 열리는 밤", 0.0, 6.6),
+    Act("bells", "Act 2 · 황금 종과 별빛 폭죽", 6.6, 13.1),
+    Act("lyrics", "Act 3 · 로얄 골드 트리", 13.1, 19.5),
+    Act("tree", "Act 4 · 눈 내리는 트리", 19.5, 22.4),
+    Act("parade", "Interlude · 선물 행진", 22.4, 32.8),
+    Act("finale", "Finale · Ring the bells", 32.8, 40.0),
 )
 
 DURATION = ACTS[-1].end
@@ -62,12 +53,13 @@ class Stage(NamedTuple):
     label: str
 
 
-#: the four stage badges of the reference (1/4 STARS ... 4/4 MUST HAVE LOVE)
+#: the stage badge in the corner: five scenes, the last one the song
 STAGES: tuple[tuple[float, float, Stage], ...] = (
-    (0.0, 6.0, Stage(1, 4, "STARS")),
-    (6.0, 11.0, Stage(2, 4, "EASE-IN-OUT")),
-    (11.0, LYRIC_START, Stage(3, 4, "ROYAL GOLD")),
-    (LYRIC_START, 40.0, Stage(4, 4, "MUST HAVE LOVE")),
+    (0.0, 6.6, Stage(1, 5, "GIFT BOXES")),
+    (6.6, 13.1, Stage(2, 5, "GOLDEN BELLS")),
+    (13.1, 22.4, Stage(3, 5, "ROYAL GOLD")),
+    (22.4, 32.8, Stage(4, 5, "SNOW SHOW")),
+    (32.8, 40.0, Stage(5, 5, "MUST HAVE LOVE")),
 )
 
 
@@ -78,21 +70,21 @@ def stage_at(t: float) -> Stage:
     return STAGES[-1][2]
 
 
-#: Which (file, symbol) the bottom panel shows. `symbol` is resolved with
-#: ast; `call` is the invocation printed after >>> in the panel header.
+#: Which (file, symbol) the bottom panel shows. `symbol` is resolved
+#: with ast; `call` is the invocation printed after >>> in the header.
 CUES: tuple[CodeCue, ...] = (
-    CodeCue(f"{SRC}/scenes/act1_stars.py", "draw_act1", 0.0, 3.0,
-            call="star_twinkle()"),
-    CodeCue(f"{SRC}/scenes/act2_streaks.py", "draw_act2", 3.0, 6.0,
-            call="star_fall(gravity=True)"),
-    CodeCue(f"{SRC}/scenes/act3_scurve.py", "draw_act3", 6.0, 11.0,
-            call="ease_inout_ribbon(ease=easeInOutCubic)"),
-    CodeCue(f"{SRC}/scenes/act4_tree.py", "draw_tree", 11.0, LYRIC_START,
+    CodeCue(f"{SRC}/scenes/gifts.py", "open_gifts", 0.0, 6.6,
+            call="open_gifts(ribbon=True)"),
+    CodeCue(f"{SRC}/scenes/bells.py", "swing_bells", 6.6, 13.1,
+            call="swing_bells(swing=1.0)"),
+    CodeCue(f"{SRC}/scenes/act5_lyrics.py", "draw_block", 13.1, 19.5,
+            call='render_ascii_lyrics("Must Have Love")'),
+    CodeCue(f"{SRC}/scenes/act4_tree.py", "draw_tree", 19.5, 22.4,
             call="royal_gold_bloom(gold=1.0)"),
-    CodeCue(f"{SRC}/scenes/act5_lyrics.py", "draw_block", LYRIC_START,
-            LYRIC_END, call='render_ascii_lyrics("Must Have Love")'),
-    CodeCue("must_have_love.py", "sequence", OUTRO_START, 40.0,
-            call='compose("Must Have Love")'),
+    CodeCue(f"{SRC}/scenes/gifts.py", "parade_gifts", 22.4, 32.8,
+            call="parade_gifts(spin=2.2)"),
+    CodeCue(f"{SRC}/scenes/bells.py", "grand_finale", 32.8, 40.0,
+            call='grand_finale("Ring the bells")'),
 )
 
 
@@ -135,8 +127,9 @@ def bar_phase(t: float) -> float:
     return (t % BAR) / BAR
 
 
-def card_at(t: float) -> tuple[int, float]:
-    """Index of the lyric card on screen and seconds into that card."""
-    local = max(0.0, t - LYRIC_START)
-    idx = min(LYRIC_CARDS - 1, int(local / CARD))
-    return idx, local - idx * CARD
+def song_clock(t: float) -> str:
+    """The record position at video time t, written as 1:46.51."""
+    total = AUDIO_START + t
+    minutes = int(total // 60)
+    seconds = total - minutes * 60
+    return f"{minutes}:{seconds:05.2f}"
