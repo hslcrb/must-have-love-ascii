@@ -51,12 +51,12 @@
 
 | 영상 | 곡 | 마디 | 장면 | 코드 패널이 보여주는 함수 |
 |---|---|---|---|---|
-| 0.0–3.0s | 1:46.0–1:49.0 | 0–1 | 네 개의 별 반짝임 | `act1_stars.py`, `draw_act1` → `ray()` |
-| 3.0–6.0s | 1:49.0–1:52.0 | 1–2 | 빛줄기를 남기며 하강 | `act2_streaks.py`, `draw_act2` → `fall()` |
-| 6.0–11.0s | 1:52.0–1:57.0 | 2–4 | easeInOut S커브, 밝아짐 | `act3_scurve.py`, `draw_act3` → `ease_inout_cubic` |
-| 11.0–16.8s | 1:57.0–2:02.8 | 4–7 | 트리 성장, 로얄 골드라이트 | `act4_tree.py`, `draw_tree` → `draw_topper` |
-| 16.8–36.0s | 2:02.8–2:22.0 | 7–15 | 조선굴림체 가사 카드 4장 | `act5_lyrics.py`, `draw_block` → `draw_cells` |
-| 36.0–40.0s | 2:22.0–2:26.0 | 15–16 | 타이틀과 형형색색 | `must_have_love.py`, `sequence` → `compose()` |
+| 0.0-3.0s | 1:46.0-1:49.0 | 0-1 | 네 개의 별 반짝임 | `act1_stars.py`, `draw_act1` → `ray()` |
+| 3.0-6.0s | 1:49.0-1:52.0 | 1-2 | 빛줄기를 남기며 하강 | `act2_streaks.py`, `draw_act2` → `fall()` |
+| 6.0-11.0s | 1:52.0-1:57.0 | 2-4 | easeInOut S커브, 밝아짐 | `act3_scurve.py`, `draw_act3` → `ease_inout_cubic` |
+| 11.0-16.8s | 1:57.0-2:02.8 | 4-7 | 트리 성장, 로얄 골드라이트 | `act4_tree.py`, `draw_tree` → `draw_topper` |
+| 16.8-36.0s | 2:02.8-2:22.0 | 7-15 | 조선굴림체 가사 카드 4장 | `act5_lyrics.py`, `draw_block` → `draw_cells` |
+| 36.0-40.0s | 2:22.0-2:26.0 | 15-16 | 타이틀과 형형색색 | `must_have_love.py`, `sequence` → `compose()` |
 
 ### 가사 카드 타임코드
 
@@ -128,16 +128,16 @@ ffmpeg가 없으면 `pip install imageio-ffmpeg`가 함께 설치한 바이너�
 | `--audio` | (내장 신스) | 사용자 음원 파일. 길이만큼 잘라 페이드 후 결합 |
 | `--fps` | `30` | 프레임레이트 |
 | `--duration` | `40` | 총 길이(초) |
-| `--still SEC` | – | 해당 시각 한 프레임만 렌더 |
-| `--stills DIR` | – | 6개 키 프레임을 DIR에 저장 |
+| `--still SEC` | - | 해당 시각 한 프레임만 렌더 |
+| `--stills DIR` | - | 6개 키 프레임을 DIR에 저장 |
 | `--lyrics` | `lyrics/must_have_love.txt` | 가사 파일 |
 | `--font` | 자동 | 조선굴림체 경로 (없으면 시스템 한글 폰트) |
 | `--seed` | `11` | 트리와 별 배치 시드 |
 | `--exposure` | `1.16` | 전체 밝기 |
 | `--bloom` | `1.0` | 번짐 강도 |
 | `--handle` | `@the_yunseul.kr · Rheehose` | 배지 아래 시그니처 |
-| `--no-ui` | – | 텔레메트리 오버레이 끄기 |
-| `--start/--end` | – | 구간 렌더 |
+| `--no-ui` | - | 텔레메트리 오버레이 끄기 |
+| `--start/--end` | - | 구간 렌더 |
 
 ## 폴더 구조
 
@@ -204,7 +204,7 @@ python3 tools/refit_source.py --check
 | 항목 | 값 |
 |---|---|
 | 해상도/프레임 | 1080×1920 · 30 fps · 40초 (1,200 프레임) |
-| 1프레임 | 약 0.35–0.50초 (CPU 1코어, 파이썬 + numpy/Pillow) |
-| 전체 | 약 8–10분, MP4 약 21 MB (H.264 CRF 18 + AAC 192k) |
+| 1프레임 | 약 0.35-0.50초 (CPU 1코어, 파이썬 + numpy/Pillow) |
+| 전체 | 약 8-10분, MP4 약 21 MB (H.264 CRF 18 + AAC 192k) |
 
 만든 사람, **Rheehose** ([@hslcrb](https://github.com/hslcrb))
