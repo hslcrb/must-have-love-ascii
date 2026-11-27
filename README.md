@@ -111,15 +111,12 @@
 
 ## 빠른 시작
 
-처음이라면 아래 명령으로 무음 버전부터 만들어 보세요. 영상 한 편을 기다리기 전에 `--still`로 마음에 드는 장면만 먼저 뽑아봐도 좋아요.
+조선굴림체 원본 TTF가 함께 들어 있어 폰트를 따로 받을 필요가 없어요. 처음이라면 아래 명령으로 무음 버전부터 만들어 보세요. 영상 한 편을 기다리기 전에 `--still`로 마음에 드는 장면만 먼저 뽑아봐도 좋아요.
 
 ```bash
 git clone https://github.com/hslcrb/must-have-love-ascii.git
 cd must-have-love-ascii
 pip install -r requirements.txt
-
-# 조선굴림체 내려받기 (최초 1회, 약 5 MB)
-python3 main.py --fetch-fonts
 
 python3 main.py --mute                              # 릴리즈와 같은 무음 출력
 python3 main.py                                     # 기본 로컬 출력: 내장 합성음 포함
@@ -144,7 +141,7 @@ ffmpeg가 없으면 `pip install imageio-ffmpeg`가 함께 설치한 바이너�
 | `--still SEC` | - | 해당 시각 한 프레임만 렌더 |
 | `--stills DIR` | - | 6개 키 프레임을 DIR에 저장 |
 | `--lyrics` | `lyrics/must_have_love.txt` | 가사 파일 |
-| `--font` | 자동 | 조선굴림체 경로 (없으면 시스템 한글 폰트) |
+| `--font` | 동봉된 조선굴림체 | 다른 로컬 글꼴을 사용할 때 경로 지정 |
 | `--seed` | `11` | 트리와 선물 배치 시드 |
 | `--exposure` | `1.16` | 전체 밝기 |
 | `--bloom` | `1.0` | 번짐 강도 |
@@ -160,12 +157,13 @@ must-have-love-ascii/
 ├── must_have_love.py              # 작품 정의(막, 색, 시퀀스)
 ├── lyrics/must_have_love.txt      # 가사 카드 + LRC 타임코드
 ├── tools/refit_source.py          # 패널에 보이는 소스 줄 폭 검사기
-├── assets/fonts/                  # ChosunGu.TTF는 여기로(저장소에는 커밋하지 않음)
+├── assets/fonts/                  # 예전 로컬 폰트 폴더와 재정의 안내
 ├── docs/preview/                  # README 미리보기 스틸
 └── src/must_have_love_ascii/
     ├── engine/   image.py · bloom.py · projection.py · easing.py
     ├── scenes/   gifts.py · bells.py · act4_tree.py · act5_lyrics.py
     │             sky.py
+    ├── data/                      # 공식 원본 ChosunGu.TTF와 별도 배포 고지
     ├── ascii_lyrics.py            # 조선굴림체를 문자 그리드로
     ├── code_panel.py              # ast 기반 실시간 소스 뷰어
     ├── audio_synth.py             # 겨울 종소리 스코어 합성
@@ -203,11 +201,7 @@ python3 tools/refit_source.py --check
 ## 폰트와 라이선스
 
 * **코드**: [MIT](LICENSE) © 2026 Rheehose.
-* **조선굴림체(ChosunGu)**: 지적재산권은 (주)조선일보사에 있습니다. 개인·기업
-  누구나 무료로 쓸 수 있고 다른 사람에게 배포할 수 있지만, **수정하거나 팔 수는
-  없습니다**. 그래서 이 저장소는 폰트 파일을 커밋하지 않고
-  `python3 main.py --fetch-fonts`로 공식 배포처
-  ([event.chosun.com](https://event.chosun.com/100/100font.html))에서 받아 쓰게 했습니다.
+* **조선굴림체(ChosunGu)**: (주)조선일보사의 공식 원본 TTF를 파일 그대로 동봉했습니다. [조선일보 배포 안내](https://event.chosun.com/100/100font.html)에 따라 무상으로 재배포하며, 코드의 MIT 라이선스는 폰트에 적용되지 않습니다. [출처·배포 고지·SHA-256](src/must_have_love_ascii/data/CHOSUNGU-NOTICE.md)을 참고하세요. 5° 기울임은 그려진 이미지에만 적용하고 TTF 파일은 변경하지 않습니다.
 * **〈Must Have Love〉**: 2006년 SG 워너비 & 브라운아이드걸스. 후렴 가사는 팬 메이드
   아스키 트리뷰트용으로 인용했고, 모든 권리는 작사가·가수·레이블에 있습니다.
   음원은 저장소에 포함하지 않습니다(내장 오디오는 이 저장소에서 합성한 별개의 곡).

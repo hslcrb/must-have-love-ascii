@@ -3,7 +3,8 @@ output/
 *.mp4
 *.wav
 
-# ChosunGu is downloaded, not vendored (see assets/fonts/README.md)
+# Ignore optional fonts in the legacy checkout directory.
+# The bundled original is tracked under src/must_have_love_ascii/data/.
 assets/fonts/*.TTF
 assets/fonts/*.ttf
 assets/fonts/*.otf

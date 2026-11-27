@@ -1,4 +1,4 @@
-"""Command line: render the short, dump stills, fetch fonts, make the score."""
+"""Command line: render the short, dump stills, inspect fonts, make the score."""
 from __future__ import annotations
 
 import argparse
@@ -22,7 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  python3 main.py --audio ~/Music/MustHaveLove.mp3 --out love.mp4\n"
             "  python3 main.py --still 12.5 --out preview_act4.png\n"
             "  python3 main.py --stills output/stills\n"
-            "  python3 -m must_have_love_ascii.fonts --fetch\n"
+            "  python3 -m must_have_love_ascii.fonts --check\n"
         ),
     )
     p.add_argument("--out", default="output/must_have_love_ascii_1080x1920.mp4",
@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--end", type=float, default=None, help="end time (seconds)")
     p.add_argument("--mute", action="store_true", help="render without any audio track")
     p.add_argument("--quiet", action="store_true", help="no progress output")
-    p.add_argument("--fetch-fonts", action="store_true", help="download ChosunGu and exit")
+    p.add_argument("--fetch-fonts", action="store_true", help="legacy option: report the bundled font without downloading")
     return p
 
 
@@ -62,8 +62,7 @@ def run(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
 
     if args.fetch_fonts:
-        fonts.fetch_chosungu()
-        return 0
+        return fonts.report_bundled_font()
 
     if args.font:
         import os
@@ -73,7 +72,7 @@ def run(argv: list[str]) -> int:
     print(fonts.font_report())
     if fonts.chosungu_path() is None:
         print("! ChosunGu not found, falling back to a system Korean font.")
-        print("  run `python3 -m must_have_love_ascii.fonts --fetch` for the real 조선굴림체.\n")
+        print("  Reinstall to restore bundled ChosunGu, or use --font with a local file.\n")
 
     from .render import Renderer
 

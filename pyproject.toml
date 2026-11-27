@@ -9,12 +9,18 @@ description = "9:16 ASCII-art music video generator: four acts of light, a 3D AS
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
-authors = [{ name = "Rheehose", url = "https://github.com/hslcrb" }]
+authors = [{ name = "Rheehose" }]
 keywords = ["ascii-art", "generative-art", "music-video", "korean", "pillow", "numpy"]
 dependencies = ["numpy>=1.24", "Pillow>=10.0", "imageio-ffmpeg>=0.4.9"]
+
+[project.urls]
+Repository = "https://github.com/hslcrb/must-have-love-ascii"
 
 [project.scripts]
 must-have-love = "must_have_love_ascii.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+must_have_love_ascii = ["data/ChosunGu.TTF", "data/CHOSUNGU-NOTICE.md"]

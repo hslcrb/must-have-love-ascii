@@ -1,26 +1,11 @@
-"""Font resolution: ChosunGu (조선굴림체) for the Hangul, a monospace face for the ASCII grid.
+"""Resolve the bundled, unmodified ChosunGu and a system monospace face.
 
-ChosunGu is the typeface of 조선일보 (Chosun Ilbo). It is free for personal
-and commercial use and may be passed on to others **unmodified**, but the
-font file is not vendored in this repository, both to keep the repository
-small and because the licence asks that the file stay exactly as distributed.
-Fetch it once from the publisher:
-
-    python -m must_have_love_ascii.fonts --fetch
-
-That downloads https://fontdown.chosun.com/100/ChosunGu.zip (the official
-link on https://event.chosun.com/100/100font.html) and unpacks ChosunGu.TTF
-into ``assets/fonts/``. Without it the renderer falls back to any Korean
-system font it can find (Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic),
-so the project still runs, only the typography changes.
+The renderer works without a font download. See data/CHOSUNGU-NOTICE.md.
 """
 from __future__ import annotations
 
-import io
 import os
 import sys
-import unicodedata
-import zipfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -38,10 +23,9 @@ def _find_repo_root() -> Path:
 REPO_ROOT = _find_repo_root()
 ASSET_FONT_DIR = REPO_ROOT / "assets" / "fonts"
 
-CHOSUNGU_ZIP_URL = "https://fontdown.chosun.com/100/ChosunGu.zip"
-CHOSUNGU_LICENSE_URL = "https://event.chosun.com/100/100font.html"
+BUNDLED_CHOSUNGU = Path(__file__).resolve().parent / "data" / "ChosunGu.TTF"
 
-#: Where a downloaded ChosunGu.TTF may live, in priority order.
+#: Optional local fonts from checkouts that predate the bundled copy.
 DISPLAY_FONT_NAMES = ("ChosunGu.TTF", "ChosunGu.ttf", "ChosunGu.otf")
 
 #: Korean fallbacks when ChosunGu is absent (Linux / macOS / Windows).
@@ -81,7 +65,8 @@ def chosungu_path() -> Path | None:
     """Path of a local ChosunGu file, or None."""
     env = os.environ.get("CHOSUNGU_PATH")
     candidates = [env] if env else []
-    candidates += [str(ASSET_FONT_DIR / name) for name in DISPLAY_FONT_NAMES]
+    candidates.append(BUNDLED_CHOSUNGU)
+    candidates.extend(ASSET_FONT_DIR / name for name in DISPLAY_FONT_NAMES)
     return _first_existing(candidates)
 
 
@@ -90,8 +75,8 @@ def display_font_path() -> Path:
     path = chosungu_path() or _first_existing(KOREAN_FALLBACKS)
     if path is None:
         raise FileNotFoundError(
-            "No Korean-capable font found. Run `python -m must_have_love_ascii.fonts --fetch` "
-            "to download ChosunGu, or install a Korean system font."
+            "No Korean-capable font found. Reinstall to restore bundled ChosunGu "
+            "or set CHOSUNGU_PATH to a local font file."
         )
     return path
 
@@ -125,25 +110,14 @@ def font_report() -> str:
     return f"display: {d} ({kind})\nmono:    {m}"
 
 
-def fetch_chosungu(dest: Path | None = None, url: str = CHOSUNGU_ZIP_URL) -> Path:
-    """Download and unpack ChosunGu.TTF into ``assets/fonts/``."""
-    import urllib.request
-
-    dest = Path(dest or ASSET_FONT_DIR)
-    dest.mkdir(parents=True, exist_ok=True)
-    print(f"· downloading {url}")
-    with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 - fixed https URL
-        blob = resp.read()
-    with zipfile.ZipFile(io.BytesIO(blob)) as zf:
-        names = [n for n in zf.namelist() if n.lower().endswith((".ttf", ".otf"))]
-        if not names:
-            raise RuntimeError("ChosunGu archive contained no font file")
-        zf.extract(names[0], dest)
-        out = dest / Path(names[0]).name
-    print(f"· saved {out} ({out.stat().st_size/1e6:.2f} MB)")
-    print(f"· licence: free for personal & commercial use, redistribute unmodified only")
-    print(f"           {CHOSUNGU_LICENSE_URL}")
-    return out
+def report_bundled_font() -> int:
+    """Compatibility for the old fetch commands; no network or file writes."""
+    if not BUNDLED_CHOSUNGU.is_file():
+        print("Bundled ChosunGu is missing. Reinstall or use CHOSUNGU_PATH.",
+              file=sys.stderr)
+        return 1
+    print(f"ChosunGu is bundled at {BUNDLED_CHOSUNGU}; nothing to download.")
+    return 0
 
 
 def hangul_coverage(path: Path) -> float:
@@ -162,8 +136,7 @@ def hangul_coverage(path: Path) -> float:
 
 def _main(argv: list[str]) -> int:
     if "--fetch" in argv:
-        fetch_chosungu()
-        return 0
+        return report_bundled_font()
     if "--check" in argv:
         print(font_report())
         p = chosungu_path()
