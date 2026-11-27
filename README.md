@@ -6,9 +6,13 @@
 > 아스키 트리가 보석과 전구로 빛나고, 화면 아래 판에는 **지금 이 장면을
 > 그리고 있는 진짜 소스 코드**가 흐릅니다.
 
-![선물, 황금 종, 조선굴림체 가사와 차콜 코드 패널을 담은 실제 렌더 6컷](docs/preview/character-cut.jpg)
+| 선물 상자 · 3.50초 | 황금 종 · 9.00초 | 가사 · 15.20초 |
+| --- | --- | --- |
+| ![뚜껑이 열리는 ASCII 선물 상자와 첫 두 줄](docs/preview/01_gift_boxes.webp) | ![문자로 그려진 흔들리는 황금 종과 지팡이 사탕](docs/preview/02_golden_bells.webp) | ![기울인 조선굴림체와 차콜 코드 패널](docs/preview/03_lyric_card.webp) |
+| **로열 골드 트리 · 20.50초** | **간주 타이틀 · 27.50초** | **마지막 후렴 · 35.40초** |
+| ![눈 아래 금빛과 에메랄드로 빛나는 문자 트리](docs/preview/04_royal_gold_tree.webp) | ![간주에 등장하는 MUST HAVE LOVE 두 줄 타이틀](docs/preview/05_title_break.webp) | ![마지막 후렴의 영어 가사와 무채색 코드 패널](docs/preview/06_last_couple.webp) |
 
-[개발기: 문자로 다시 만든 겨울 장면](docs/DEVLOG.md) · [가사 확대](docs/preview/oblique-glyph-detail.jpg)
+[개발기](docs/DEVLOG.md) · [6컷 한눈에 보기](docs/preview/character-cut.jpg) · [가사 확대](docs/preview/oblique-glyph-detail.jpg)
 
 영상: `output/must_have_love_ascii_1080x1920.mp4` (직접 렌더, 아래 [빠른 시작](#빠른-시작))
 
