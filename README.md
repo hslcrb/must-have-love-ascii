@@ -14,7 +14,8 @@
 
 [개발기](docs/DEVLOG.md) · [6컷 한눈에 보기](docs/preview/character-cut.jpg) · [가사 확대](docs/preview/oblique-glyph-detail.jpg)
 
-영상: `output/must_have_love_ascii_1080x1920.mp4` (직접 렌더, 아래 [빠른 시작](#빠른-시작))
+**[v1.0.0 무음 MP4 다운로드](https://github.com/hslcrb/must-have-love-ascii/releases/download/v1.0.0/must-have-love-ascii-1080p30-silent.mp4)** · 40초 · 1080×1920 · 30 fps · 오디오 트랙 없음.
+직접 렌더할 때는 아래 [빠른 시작](#빠른-시작)을 참고하세요.
 
 ---
 
@@ -119,7 +120,8 @@ pip install -r requirements.txt
 # 조선굴림체 내려받기 (최초 1회, 약 5 MB)
 python3 main.py --fetch-fonts
 
-python3 main.py                                     # output/..._1080x1920.mp4
+python3 main.py --mute                              # 릴리즈와 같은 무음 출력
+python3 main.py                                     # 기본 로컬 출력: 내장 합성음 포함
 python3 main.py --audio ~/Music/MustHaveLove.mp3    # 내가 가진 음원으로
 python3 main.py --audio must_have_love.mp3 --audio-start 106  # 1:46부터 40초
 python3 main.py --still 20.5 --out tree.png         # 한 장만 미리보기
