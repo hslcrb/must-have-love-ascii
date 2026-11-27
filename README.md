@@ -4,7 +4,7 @@
 
 **[v1.0.0 무음 MP4 다운로드](https://github.com/hslcrb/must-have-love-ascii/releases/download/v1.0.0/must-have-love-ascii-1080p30-silent.mp4)** · 40초 · 1080×1920 · 30 fps · 오디오 트랙 없음.
 
-코드를 직접 돌려보고 싶다면 [빠른 시작](#빠른-시작)으로 가세요.
+코드를 직접 돌려보고 싶다면 [빠른 시작](#빠른-시작)으로 가세요. · [CLI 사용 안내](docs/CLI.md)
 
 ## 겨울 무대에서 고른 여섯 컷
 
@@ -111,56 +111,27 @@
 
 ## 빠른 시작
 
-조선굴림체 원본 TTF가 함께 들어 있어 폰트를 따로 받을 필요가 없어요. 처음이라면 아래 명령으로 무음 버전부터 만들어 보세요. 영상 한 편을 기다리기 전에 `--still`로 마음에 드는 장면만 먼저 뽑아봐도 좋아요.
+조선굴림체 원본이 들어 있어 폰트를 따로 받을 필요가 없어요. Python 3.10 이상을 준비하고 아래 순서로 실행하면, 영상 한 편을 기다리지 않고 가사 장면부터 확인할 수 있습니다.
 
 ```bash
 git clone https://github.com/hslcrb/must-have-love-ascii.git
 cd must-have-love-ascii
-pip install -r requirements.txt
-
-python3 main.py --mute                              # 릴리즈와 같은 무음 출력
-python3 main.py                                     # 기본 로컬 출력: 내장 합성음 포함
-python3 main.py --audio ~/Music/MustHaveLove.mp3    # 내가 가진 음원으로
-python3 main.py --audio must_have_love.mp3 --audio-start 106  # 1:46부터 40초
-python3 main.py --still 20.5 --out tree.png         # 한 장만 미리보기
-python3 main.py --stills output/stills              # 6개 키 프레임
+python3 -m pip install -r requirements.txt
+python3 main.py --still 15.2 --out output/lyrics.png
+python3 main.py --mute --out output/must-have-love-silent.mp4
 ```
 
-ffmpeg가 없으면 `pip install imageio-ffmpeg`가 함께 설치한 바이너리를 씁니다
-(`FFMPEG=/path/to/ffmpeg`로 직접 지정도 가능).
+Windows에서 `python3`가 없으면 `py -3`으로 바꿔 쓰세요. `--mute`를 빼고 음원을 지정하지 않으면 내장 합성음이 붙습니다.
 
 ### 다른 글꼴로 한 장 먼저 보기
 
-사용할 한글 폰트 파일(`.ttf`, `.otf`, `.ttc`)을 [프로젝트의 `fonts/` 폴더](src/must_have_love_ascii/fonts/) 바로 아래에 넣으세요. 폴더 바깥 파일은 선택하지 않습니다. 설치형은 첫 명령에 표시되는 설치 폴더를 사용하면 돼요.
+`python3 main.py --list-fonts`로 폴더를 확인한 뒤, 쓸 한글 폰트(`.ttf`, `.otf`, `.ttc`)를 [`src/must_have_love_ascii/fonts/`](src/must_have_love_ascii/fonts/) 바로 아래에 넣으세요. 아래 파일명은 실제 이름으로 바꾸면 됩니다.
 
 ```bash
-python3 main.py --list-fonts
-python3 main.py --font "내글꼴.ttf" --still 15.2 --out lyrics-preview.png
-python3 main.py --font "내글꼴.ttf" --mute
+python3 main.py --font "My Korean Font.ttc" --still 15.2 --out output/lyrics-preview.png
 ```
 
-가사·간주 타이틀·크레디트에 같은 글꼴과 기존 5° 기울임을 씁니다. `--font`를 생략하면 동봉된 조선굴림체가 기본입니다. 이전 `CHOSUNGU_PATH`를 쓸 때도 같은 폴더 안의 파일만 지정할 수 있어요. ASCII 격자와 코드 패널의 고정폭 폰트는 그대로입니다.
-
-## CLI
-
-| 옵션 | 기본값 | 설명 |
-|---|---|---|
-| `--out` | `output/must_have_love_ascii_1080x1920.mp4` | 출력 경로 (`--still`이면 PNG) |
-| `--audio` | (내장 신스) | 사용자 음원 파일. 길이만큼 잘라 페이드 후 결합 |
-| `--audio-start` | `0` | 그 음원에서 몇 초부터 쓸지 (1:46은 `106`) |
-| `--fps` | `30` | 프레임레이트 |
-| `--duration` | `40` | 총 길이(초) |
-| `--still SEC` | - | 해당 시각 한 프레임만 렌더 |
-| `--stills DIR` | - | 6개 키 프레임을 DIR에 저장 |
-| `--lyrics` | `lyrics/must_have_love.txt` | 가사 파일 |
-| `--list-fonts` | - | 선택 가능한 폰트 파일명과 폴더 위치 출력 |
-| `--font` | 동봉된 조선굴림체 | 같은 폴더 안의 다른 폰트 파일명 |
-| `--seed` | `11` | 트리와 선물 배치 시드 |
-| `--exposure` | `1.16` | 전체 밝기 |
-| `--bloom` | `1.0` | 번짐 강도 |
-| `--handle` | `@the_yunseul.kr · Rheehose` | 배지 아래 시그니처 |
-| `--no-ui` | - | 텔레메트리 오버레이 끄기 |
-| `--start/--end` | - | 구간 렌더 |
+가사·간주 타이틀·크레디트에만 적용됩니다. 기존 5° 기울임은 유지되고, 하단 코드 패널의 글꼴은 바뀌지 않아요. [전체 CLI 옵션, 여섯 스틸과 구간 렌더, 폰트 오류 해결 →](docs/CLI.md)
 
 ## 폴더 구조
 
@@ -171,7 +142,7 @@ must-have-love-ascii/
 ├── lyrics/must_have_love.txt      # 가사 카드 + LRC 타임코드
 ├── tools/refit_source.py          # 패널에 보이는 소스 줄 폭 검사기
 ├── assets/fonts/                  # 예전 폴더에서 새 폴더로 이동 안내
-├── docs/preview/                  # README 미리보기 스틸
+├── docs/                          # CLI 안내·개발기·미리보기 스틸
 └── src/must_have_love_ascii/
     ├── engine/   image.py · bloom.py · projection.py · easing.py
     ├── scenes/   gifts.py · bells.py · act4_tree.py · act5_lyrics.py
@@ -226,7 +197,7 @@ python3 tools/refit_source.py --check
 |---|---|
 | 해상도/프레임 | 1080×1920 · 30 fps · 40초 (1,200 프레임) |
 | 1프레임 | 약 0.7-0.9초 (CPU 1코어, 파이썬 + numpy/Pillow) |
-| 전체 | 약 15분, MP4 약 33 MB (H.264 CRF 18 + AAC 192k) |
+| 전체 | CPU에 따라 다름. 공개 무음 MP4 42,418,593바이트 (H.264 CRF 18) |
 
 눈 내리는 장면이 마음에 들었다면, 이걸로 조금 이른 크리스마스 인사를 대신할게요. 메리 크리스마스! 😄
 
