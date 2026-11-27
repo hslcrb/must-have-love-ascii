@@ -1,10 +1,12 @@
 # 🎄 must-have-love-ascii
 
-> **ASCII로 그린 겨울 노래**. SG 워너비 & 브라운아이드걸스 〈Must Have Love〉의
-> 9:16 세로 영상(1080×1920 · 30 fps · 40초)을 위한 렌더러입니다.
-> 선물 상자의 뚜껑이 열리고, 황금 종이 흔들리고, 눈이 내리는 가운데
-> 아스키 트리가 보석과 전구로 빛나고, 화면 아래 판에는 **지금 이 장면을
-> 그리고 있는 진짜 소스 코드**가 흐릅니다.
+크리스마스를 앞두고 SG 워너비와 브라운아이드걸스의 〈Must Have Love〉가 생각나서, 글자만으로 겨울 무대를 하나 만들었어요. 선물 뚜껑이 열리고 황금 종이 흔들리면, 아래에서는 그 장면을 그리는 파이썬 코드가 한 줄씩 지나갑니다. 전구처럼 보이는 점도 가까이 보면 글자예요. 😊
+
+**[v1.0.0 무음 MP4 다운로드](https://github.com/hslcrb/must-have-love-ascii/releases/download/v1.0.0/must-have-love-ascii-1080p30-silent.mp4)** · 40초 · 1080×1920 · 30 fps · 오디오 트랙 없음.
+
+코드를 직접 돌려보고 싶다면 [빠른 시작](#빠른-시작)으로 가세요.
+
+## 겨울 무대에서 고른 여섯 컷
 
 | 선물 상자 · 3.50초 | 황금 종 · 9.00초 | 가사 · 15.20초 |
 | --- | --- | --- |
@@ -13,9 +15,6 @@
 | ![눈 아래 금빛과 에메랄드로 빛나는 문자 트리](docs/preview/04_royal_gold_tree.webp) | ![간주에 등장하는 MUST HAVE LOVE 두 줄 타이틀](docs/preview/05_title_break.webp) | ![마지막 후렴의 영어 가사와 무채색 코드 패널](docs/preview/06_last_couple.webp) |
 
 [개발기](docs/DEVLOG.md) · [6컷 한눈에 보기](docs/preview/character-cut.jpg) · [가사 확대](docs/preview/oblique-glyph-detail.jpg)
-
-**[v1.0.0 무음 MP4 다운로드](https://github.com/hslcrb/must-have-love-ascii/releases/download/v1.0.0/must-have-love-ascii-1080p30-silent.mp4)** · 40초 · 1080×1920 · 30 fps · 오디오 트랙 없음.
-직접 렌더할 때는 아래 [빠른 시작](#빠른-시작)을 참고하세요.
 
 ---
 
@@ -111,6 +110,8 @@
 내려가므로, 장면과 관련된 실제 소스의 해당 줄을 차례로 읽을 수 있습니다. Python 실행 추적은 아닙니다.
 
 ## 빠른 시작
+
+처음이라면 아래 명령으로 무음 버전부터 만들어 보세요. 영상 한 편을 기다리기 전에 `--still`로 마음에 드는 장면만 먼저 뽑아봐도 좋아요.
 
 ```bash
 git clone https://github.com/hslcrb/must-have-love-ascii.git
@@ -219,5 +220,7 @@ python3 tools/refit_source.py --check
 | 해상도/프레임 | 1080×1920 · 30 fps · 40초 (1,200 프레임) |
 | 1프레임 | 약 0.7-0.9초 (CPU 1코어, 파이썬 + numpy/Pillow) |
 | 전체 | 약 15분, MP4 약 33 MB (H.264 CRF 18 + AAC 192k) |
+
+눈 내리는 장면이 마음에 들었다면, 이걸로 조금 이른 크리스마스 인사를 대신할게요. 메리 크리스마스! 😄
 
 만든 사람, **Rheehose** ([@hslcrb](https://github.com/hslcrb))
