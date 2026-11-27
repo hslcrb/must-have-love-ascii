@@ -23,4 +23,4 @@ must-have-love = "must_have_love_ascii.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-must_have_love_ascii = ["data/ChosunGu.TTF", "data/CHOSUNGU-NOTICE.md"]
+must_have_love_ascii = ["fonts/ChosunGu.TTF", "fonts/CHOSUNGU-NOTICE.md"]

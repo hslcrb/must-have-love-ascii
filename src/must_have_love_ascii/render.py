@@ -73,6 +73,7 @@ class Renderer:
         lyrics_path: str | Path | None = None,
         font_size: int = 13,
         lyric_font_size: int = 9,
+        display_face: str | Path | None = None,
         handle: str = "@the_yunseul.kr · Rheehose",
         show_ui: bool = True,
         bloom_scale: float = 1.0,
@@ -107,8 +108,10 @@ class Renderer:
             REPO_ROOT / "lyrics" / "must_have_love.txt")
         self.sheet = (act5_lyrics.LyricSheet.load(lyr) if lyr.exists()
                       else act5_lyrics.LyricSheet([]))
+        self.display_face = fonts.display_font_path(display_face)
+        self.credit_face = fonts.display_font(16, self.display_face) if show_ui else None
         self.raster = TextRaster(self.fine_grid,
-                                 str(fonts.display_font_path()),
+                                 str(self.display_face),
                                  ramp=palette.RAMP_LYRIC)
 
         self.panel = CodePanel(
@@ -326,7 +329,8 @@ class Renderer:
                 ui.draw_credit(
                     canvas,
                     "SG 워너비 × 브라운아이드걸스 · Must Have Love",
-                    y=1188, gain=credit_gain, size=16)
+                    y=1188, gain=credit_gain, size=16,
+                    font_face=self.credit_face)
             if fade < 1.0:
                 canvas = Image.blend(
                     Image.new("RGB", canvas.size, (0, 0, 0)), canvas,

@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--stills", default=None, metavar="DIR",
                    help="render the four key stills into DIR")
     p.add_argument("--lyrics", default=None, help="lyrics file (default lyrics/must_have_love.txt)")
-    p.add_argument("--font", default=None, help="ChosunGu.ttf / .otf path (or CHOSUNGU_PATH)")
+    p.add_argument("--font", default=None, help="display font filename inside the fonts directory")
     p.add_argument("--seed", type=int, default=11, help="random seed for the tree and stars")
     p.add_argument("--exposure", type=float, default=1.16, help="overall light gain")
     p.add_argument("--bloom", type=float, default=1.0, help="halo strength multiplier")
@@ -50,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--mute", action="store_true", help="render without any audio track")
     p.add_argument("--quiet", action="store_true", help="no progress output")
     p.add_argument("--fetch-fonts", action="store_true", help="legacy option: report the bundled font without downloading")
+    p.add_argument("--list-fonts", action="store_true", help="list selectable local display fonts")
     return p
 
 
@@ -64,15 +65,20 @@ def run(argv: list[str]) -> int:
     if args.fetch_fonts:
         return fonts.report_bundled_font()
 
-    if args.font:
-        import os
+    if args.list_fonts:
+        print(f"fonts: {fonts.FONT_DIR}")
+        for path in fonts.available_fonts():
+            suffix = " (default)" if path == fonts.BUNDLED_CHOSUNGU else ""
+            print(f"  {path.name}{suffix}")
+        return 0
 
-        os.environ["CHOSUNGU_PATH"] = args.font
-
-    print(fonts.font_report())
-    if fonts.chosungu_path() is None:
-        print("! ChosunGu not found, falling back to a system Korean font.")
-        print("  Reinstall to restore bundled ChosunGu, or use --font with a local file.\n")
+    try:
+        display_face = fonts.display_font_path(args.font)
+        fonts.display_font(16, display_face)
+    except (ValueError, OSError) as error:
+        print(f"Font error: {error}", file=sys.stderr)
+        return 2
+    print(fonts.font_report(display_face))
 
     from .render import Renderer
 
@@ -81,6 +87,7 @@ def run(argv: list[str]) -> int:
         duration=args.duration,
         seed=args.seed,
         lyrics_path=args.lyrics,
+        display_face=display_face,
         exposure=args.exposure,
         bloom_scale=args.bloom,
         handle=args.handle,

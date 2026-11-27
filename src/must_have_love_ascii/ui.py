@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from .ascii_lyrics import CHOSUN_OBLIQUE_DEGREES, oblique_line
 from . import fonts, palette
@@ -81,11 +81,12 @@ def draw_telemetry(
                clock, font=tiny, fill=blend((210, 200, 170), 0.72))
 
 
-def draw_credit(canvas: Image.Image, text: str, *, y: int = 1140, gain: float = 1.0, size: int = 24) -> None:
-    """A single line of ChosunGu under the picture."""
+def draw_credit(canvas: Image.Image, text: str, *, y: int = 1140, gain: float = 1.0, size: int = 24,
+                font_face: ImageFont.FreeTypeFont | None = None) -> None:
+    """A single oblique credit line using the same display face as the lyrics."""
     if gain <= 0.01:
         return
-    font = fonts.display_font(size)
+    font = font_face or fonts.display_font(size)
     mask = oblique_line(text, font, CHOSUN_OBLIQUE_DEGREES, margin=2)
     mask = mask.point(lambda v: round(v * min(1.0, 0.62 * gain)))
     canvas.paste((226, 232, 245), ((canvas.width - mask.width) // 2, y), mask)

@@ -3,11 +3,12 @@ output/
 *.mp4
 *.wav
 
-# Ignore optional fonts in the legacy checkout directory.
-# The bundled original is tracked under src/must_have_love_ascii/data/.
-assets/fonts/*.TTF
-assets/fonts/*.ttf
-assets/fonts/*.otf
+# Local display font overrides are not redistributed.
+assets/fonts/*.[tT][tT][fFcC]
+assets/fonts/*.[oO][tT][fF]
+src/must_have_love_ascii/fonts/*.[tT][tT][fFcC]
+src/must_have_love_ascii/fonts/*.[oO][tT][fF]
+!src/must_have_love_ascii/fonts/ChosunGu.TTF
 
 # python
 __pycache__/

@@ -1,6 +1,6 @@
 """Resolve the bundled, unmodified ChosunGu and a system monospace face.
 
-The renderer works without a font download. See data/CHOSUNGU-NOTICE.md.
+The renderer works without a font download. See fonts/CHOSUNGU-NOTICE.md.
 """
 from __future__ import annotations
 
@@ -21,23 +21,9 @@ def _find_repo_root() -> Path:
 
 
 REPO_ROOT = _find_repo_root()
-ASSET_FONT_DIR = REPO_ROOT / "assets" / "fonts"
-
-BUNDLED_CHOSUNGU = Path(__file__).resolve().parent / "data" / "ChosunGu.TTF"
-
-#: Optional local fonts from checkouts that predate the bundled copy.
-DISPLAY_FONT_NAMES = ("ChosunGu.TTF", "ChosunGu.ttf", "ChosunGu.otf")
-
-#: Korean fallbacks when ChosunGu is absent (Linux / macOS / Windows).
-KOREAN_FALLBACKS = (
-    "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
-    "/System/Library/Fonts/AppleSDGothicNeo.ttc",
-    "/System/Library/Fonts/AppleGothic.ttf",
-    "C:/Windows/Fonts/malgun.ttf",
-)
+FONT_DIR = Path(__file__).resolve().parent / "fonts"
+BUNDLED_CHOSUNGU = FONT_DIR / "ChosunGu.TTF"
+FONT_SUFFIXES = {".ttf", ".otf", ".ttc"}
 
 #: Monospace faces for the ASCII grid and the code panel.
 MONO_CANDIDATES = (
@@ -61,24 +47,40 @@ def _first_existing(paths) -> Path | None:
     return None
 
 
-def chosungu_path() -> Path | None:
-    """Path of a local ChosunGu file, or None."""
-    env = os.environ.get("CHOSUNGU_PATH")
-    candidates = [env] if env else []
-    candidates.append(BUNDLED_CHOSUNGU)
-    candidates.extend(ASSET_FONT_DIR / name for name in DISPLAY_FONT_NAMES)
-    return _first_existing(candidates)
+def _inside_font_dir(path: Path) -> bool:
+    try:
+        return (path.suffix.lower() in FONT_SUFFIXES and path.is_file()
+                and path.resolve().parent == FONT_DIR.resolve())
+    except (OSError, RuntimeError):
+        return False
 
 
-def display_font_path() -> Path:
-    """ChosunGu when available, otherwise the best Korean font on this machine."""
-    path = chosungu_path() or _first_existing(KOREAN_FALLBACKS)
-    if path is None:
-        raise FileNotFoundError(
-            "No Korean-capable font found. Reinstall to restore bundled ChosunGu "
-            "or set CHOSUNGU_PATH to a local font file."
-        )
-    return path
+def available_fonts() -> tuple[Path, ...]:
+    """List directly selectable fonts without following links outside the folder."""
+    if not FONT_DIR.is_dir():
+        return ()
+    return tuple(sorted(
+        (path for path in FONT_DIR.iterdir() if _inside_font_dir(path)),
+        key=lambda path: (path.name.casefold(), path.name),
+    ))
+
+
+def display_font_path(selection: str | Path | None = None) -> Path:
+    """Resolve a single local display face; an explicit typo is never a fallback."""
+    name = selection if selection is not None else os.environ.get("CHOSUNGU_PATH")
+    if not name:
+        path = BUNDLED_CHOSUNGU
+    else:
+        path = Path(name).expanduser()
+        if not path.is_absolute():
+            if path.name != str(name) or "/" in str(name) or "\\" in str(name):
+                raise ValueError("--font takes a filename from the fonts directory")
+            path = FONT_DIR / path
+        if path.parent.resolve() != FONT_DIR.resolve():
+            raise ValueError(f"Display fonts must be directly inside {FONT_DIR}")
+    if not _inside_font_dir(path):
+        raise FileNotFoundError(f"Font not found or not selectable: {path.name}. Use --list-fonts.")
+    return path.resolve()
 
 
 def mono_font_path() -> Path:
@@ -94,19 +96,19 @@ def _load(path: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size)
 
 
-def display_font(size: int) -> ImageFont.FreeTypeFont:
-    """ChosunGu at `size` px (falls back to a Korean sans)."""
-    return _load(str(display_font_path()), size)
+def display_font(size: int, selection: str | Path | None = None) -> ImageFont.FreeTypeFont:
+    """Load one verified display face at the requested size."""
+    return _load(str(display_font_path(selection)), size)
 
 
 def mono_font(size: int) -> ImageFont.FreeTypeFont:
     return _load(str(mono_font_path()), size)
 
 
-def font_report() -> str:
-    d = display_font_path()
+def font_report(selection: str | Path | None = None) -> str:
+    d = display_font_path(selection)
     m = mono_font_path()
-    kind = "ChosunGu" if d.name.lower().startswith("chosungu") else "fallback"
+    kind = "ChosunGu" if d.name.lower().startswith("chosungu") else "local font"
     return f"display: {d} ({kind})\nmono:    {m}"
 
 
@@ -139,8 +141,7 @@ def _main(argv: list[str]) -> int:
         return report_bundled_font()
     if "--check" in argv:
         print(font_report())
-        p = chosungu_path()
-        print("chosungu present:", bool(p))
+        print("chosungu present:", BUNDLED_CHOSUNGU.is_file())
         return 0
     print(__doc__)
     print(font_report())

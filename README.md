@@ -129,6 +129,18 @@ python3 main.py --stills output/stills              # 6개 키 프레임
 ffmpeg가 없으면 `pip install imageio-ffmpeg`가 함께 설치한 바이너리를 씁니다
 (`FFMPEG=/path/to/ffmpeg`로 직접 지정도 가능).
 
+### 다른 글꼴로 한 장 먼저 보기
+
+사용할 한글 폰트 파일(`.ttf`, `.otf`, `.ttc`)을 [프로젝트의 `fonts/` 폴더](src/must_have_love_ascii/fonts/) 바로 아래에 넣으세요. 폴더 바깥 파일은 선택하지 않습니다. 설치형은 첫 명령에 표시되는 설치 폴더를 사용하면 돼요.
+
+```bash
+python3 main.py --list-fonts
+python3 main.py --font "내글꼴.ttf" --still 15.2 --out lyrics-preview.png
+python3 main.py --font "내글꼴.ttf" --mute
+```
+
+가사·간주 타이틀·크레디트에 같은 글꼴과 기존 5° 기울임을 씁니다. `--font`를 생략하면 동봉된 조선굴림체가 기본입니다. 이전 `CHOSUNGU_PATH`를 쓸 때도 같은 폴더 안의 파일만 지정할 수 있어요. ASCII 격자와 코드 패널의 고정폭 폰트는 그대로입니다.
+
 ## CLI
 
 | 옵션 | 기본값 | 설명 |
@@ -141,7 +153,8 @@ ffmpeg가 없으면 `pip install imageio-ffmpeg`가 함께 설치한 바이너�
 | `--still SEC` | - | 해당 시각 한 프레임만 렌더 |
 | `--stills DIR` | - | 6개 키 프레임을 DIR에 저장 |
 | `--lyrics` | `lyrics/must_have_love.txt` | 가사 파일 |
-| `--font` | 동봉된 조선굴림체 | 다른 로컬 글꼴을 사용할 때 경로 지정 |
+| `--list-fonts` | - | 선택 가능한 폰트 파일명과 폴더 위치 출력 |
+| `--font` | 동봉된 조선굴림체 | 같은 폴더 안의 다른 폰트 파일명 |
 | `--seed` | `11` | 트리와 선물 배치 시드 |
 | `--exposure` | `1.16` | 전체 밝기 |
 | `--bloom` | `1.0` | 번짐 강도 |
@@ -157,13 +170,13 @@ must-have-love-ascii/
 ├── must_have_love.py              # 작품 정의(막, 색, 시퀀스)
 ├── lyrics/must_have_love.txt      # 가사 카드 + LRC 타임코드
 ├── tools/refit_source.py          # 패널에 보이는 소스 줄 폭 검사기
-├── assets/fonts/                  # 예전 로컬 폰트 폴더와 재정의 안내
+├── assets/fonts/                  # 예전 폴더에서 새 폴더로 이동 안내
 ├── docs/preview/                  # README 미리보기 스틸
 └── src/must_have_love_ascii/
     ├── engine/   image.py · bloom.py · projection.py · easing.py
     ├── scenes/   gifts.py · bells.py · act4_tree.py · act5_lyrics.py
     │             sky.py
-    ├── data/                      # 공식 원본 ChosunGu.TTF와 별도 배포 고지
+    ├── fonts/                     # 공식 원본 ChosunGu.TTF와 별도 배포 고지
     ├── ascii_lyrics.py            # 조선굴림체를 문자 그리드로
     ├── code_panel.py              # ast 기반 실시간 소스 뷰어
     ├── audio_synth.py             # 겨울 종소리 스코어 합성
@@ -201,7 +214,7 @@ python3 tools/refit_source.py --check
 ## 폰트와 라이선스
 
 * **코드**: [MIT](LICENSE) © 2026 Rheehose.
-* **조선굴림체(ChosunGu)**: (주)조선일보사의 공식 원본 TTF를 파일 그대로 동봉했습니다. [조선일보 배포 안내](https://event.chosun.com/100/100font.html)에 따라 무상으로 재배포하며, 코드의 MIT 라이선스는 폰트에 적용되지 않습니다. [출처·배포 고지·SHA-256](src/must_have_love_ascii/data/CHOSUNGU-NOTICE.md)을 참고하세요. 5° 기울임은 그려진 이미지에만 적용하고 TTF 파일은 변경하지 않습니다.
+* **조선굴림체(ChosunGu)**: (주)조선일보사의 공식 원본 TTF를 파일 그대로 동봉했습니다. [조선일보 배포 안내](https://event.chosun.com/100/100font.html)에 따라 무상으로 재배포하며, 코드의 MIT 라이선스는 폰트에 적용되지 않습니다. [출처·배포 고지·SHA-256](src/must_have_love_ascii/fonts/CHOSUNGU-NOTICE.md)을 참고하세요. 5° 기울임은 그려진 이미지에만 적용하고 TTF 파일은 변경하지 않습니다.
 * **〈Must Have Love〉**: 2006년 SG 워너비 & 브라운아이드걸스. 후렴 가사는 팬 메이드
   아스키 트리뷰트용으로 인용했고, 모든 권리는 작사가·가수·레이블에 있습니다.
   음원은 저장소에 포함하지 않습니다(내장 오디오는 이 저장소에서 합성한 별개의 곡).
