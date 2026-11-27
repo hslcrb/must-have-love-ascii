@@ -11,6 +11,7 @@ import math
 
 from PIL import Image, ImageDraw
 
+from .ascii_lyrics import CHOSUN_OBLIQUE_DEGREES, oblique_line
 from . import fonts, palette
 from .engine.easing import pulse
 
@@ -84,12 +85,7 @@ def draw_credit(canvas: Image.Image, text: str, *, y: int = 1140, gain: float = 
     """A single line of ChosunGu under the picture."""
     if gain <= 0.01:
         return
-    d = ImageDraw.Draw(canvas, "RGBA")
     font = fonts.display_font(size)
-    w = font.getlength(text)
-    d.text(
-        ((canvas.width - w) / 2, y),
-        text,
-        font=font,
-        fill=(226, 232, 245, int(255 * 0.62 * gain)),
-    )
+    mask = oblique_line(text, font, CHOSUN_OBLIQUE_DEGREES, margin=2)
+    mask = mask.point(lambda v: round(v * min(1.0, 0.62 * gain)))
+    canvas.paste((226, 232, 245), ((canvas.width - mask.width) // 2, y), mask)

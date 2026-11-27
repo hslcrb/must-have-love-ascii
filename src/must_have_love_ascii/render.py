@@ -7,8 +7,8 @@ land on the LRC timestamps of the record. What changes between acts
 is how much of each prop is up and how bright the sky is.
 
 Per frame:
-    1. background (night sky, aurora, bokeh orbs)
-    2. characters (additive glyph layer, HDR)
+    1. background colour field (sampled into ASCII cells)
+    2. projected glyphs and ASCII-rasterised shapes (additive HDR)
     3. bloom (the halo that turns glyphs into light)
     4. tone map and vignette (the only place highlights clip)
     5. editor panel (real source code underneath)
@@ -28,6 +28,7 @@ from PIL import Image
 from . import audio_synth, fonts, palette, ui
 from .ascii_lyrics import TextRaster
 from .code_panel import CodePanel, SourceIndex
+from .engine.image import SKY_ASCII, glyph_field
 from .engine import (FloatFrame, GlyphAtlas, Grid, clamp01,
                      ease_out_cubic, multi_bloom, smoothstep)
 from .scenes import act4_tree, act5_lyrics, bells, gifts
@@ -124,7 +125,7 @@ class Renderer:
     def frame(self, t: float) -> Image.Image:
         m = moment(t)
         key = m.key
-        art = FloatFrame(self.width, self.art_height)
+        art = FloatFrame(self.width, self.art_height, glyph_grid=self.fine_grid)
         tele = {"letters": 0, "lights": 0, "rotation": 0.0, "stage": ""}
         aurora = 0.30
         gold_bg = 0.30
@@ -279,8 +280,15 @@ class Renderer:
         # light: background, characters, halo, tone map
         bg = self.sky.background(t, aurora=aurora, gold=gold_bg,
                                  wheel_pos=wheel, bokeh=bokeh)
-        glow = multi_bloom(art.buf) * (0.52 * self.bloom_scale)
-        hdr = bg + art.buf + glow
+        tele["letters"] += art.resolve_shapes()
+        sky_glyphs, sky_count = glyph_field(
+            bg, self.grid, SKY_ASCII, ceiling=0.12, threshold=0.006,
+            opacity=0.63, edge_weight=0.0, sparse=True,
+        )
+        tele["letters"] += sky_count
+        light = art.buf + sky_glyphs
+        glow = multi_bloom(light) * (0.52 * self.bloom_scale)
+        hdr = np.asarray(palette.SKY_TOP, dtype=np.float32) * 0.70 + light + glow
         hdr *= self.sky.vignette
         tone = np.clip(1.0 - np.exp(-hdr * self.exposure), 0.0,
                        1.0) ** 1.02

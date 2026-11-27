@@ -6,9 +6,8 @@ the panel scrolls that function into view and walks a highlight down its body as
 the scene plays, so the line lit up under the tree is the statement in
 ``act4_tree.py`` that is drawing it.
 
-The header follows the fourth reference: ``file.py   >>>   call(args)`` with the
-call in cyan, and the executing block tinted teal/emerald instead of the plain
-blue of a stock theme.
+A neutral editor palette keeps the source legible without competing with
+the artwork. Only the current line receives a charcoal band.
 """
 from __future__ import annotations
 
@@ -19,30 +18,29 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-# --- palette: Dark+ syntax on a near-black panel, emerald execution tint -----
-BG = (16, 17, 20)
-LINE_NO = (110, 116, 126)
-LINE_NO_ACTIVE = (170, 240, 220)
-CURRENT_LINE = (16, 48, 44)
-SYMBOL_BG = (12, 27, 26)
-ACTIVE_BORDER = (45, 212, 191)
-TAB_BG = (18, 19, 23)
-TAB_TEXT = (236, 242, 250)
-CALLOUT = (94, 234, 240)
-STATUS_BG = (13, 92, 82)
-STATUS_TEXT = (222, 250, 244)
-DOT_GREEN = (78, 201, 176)
-TEXT = (206, 212, 222)
-C_KEYWORD = (96, 160, 220)
-C_CONTROL = (198, 140, 196)
-C_DEF = (222, 222, 168)
-C_CLASS = (86, 204, 182)
-C_STRING = (204, 148, 124)
-C_COMMENT = (104, 148, 92)
-C_NUMBER = (178, 204, 164)
-C_SELF = (156, 220, 254)
-C_OPERATOR = (170, 176, 188)
-C_BUILTIN = (222, 222, 168)
+# The rendered editor is neutral; seasonal colours belong in the artwork.
+BG = (15, 15, 15)
+LINE_NO = (127, 127, 127)
+LINE_NO_ACTIVE = (223, 223, 223)
+CURRENT_LINE = (40, 40, 40)
+ACTIVE_BORDER = (163, 163, 163)
+TAB_BG = (22, 22, 22)
+TAB_TEXT = (240, 240, 240)
+CALLOUT = (202, 202, 202)
+STATUS_BG = (22, 22, 22)
+STATUS_TEXT = (183, 183, 183)
+RUNNING_TEXT = (196, 196, 196)
+TEXT = (213, 213, 213)
+C_KEYWORD = (240, 240, 240)
+C_CONTROL = (235, 235, 235)
+C_DEF = (227, 227, 227)
+C_CLASS = (222, 222, 222)
+C_STRING = (193, 193, 193)
+C_COMMENT = (139, 139, 139)
+C_NUMBER = (204, 204, 204)
+C_SELF = (187, 187, 187)
+C_OPERATOR = (171, 171, 171)
+C_BUILTIN = (219, 219, 219)
 
 KEYWORDS = {
     "def", "class", "import", "from", "as", "return", "yield", "with", "lambda",
@@ -230,7 +228,7 @@ class CodePanel:
         d.rectangle([0, y0, self.width, y0 + self.height], fill=BG)
         for i in range(3):
             d.line([(0, y0 - 1 - i), (self.width, y0 - 1 - i)],
-                   fill=(18 + i * 7, 22 + i * 7, 26 + i * 7))
+                   fill=(22 + i * 7,) * 3)
 
         lines = self.index.lines(cue.file)
         start, end = self.index.span(cue.file, cue.symbol)
@@ -248,15 +246,15 @@ class CodePanel:
         name_font = self._font_bold()
         d.text((x, y0 + 11), name, font=name_font, fill=TAB_TEXT)
         x += name_font.getlength(name) + 18
-        d.text((x, y0 + 11), ">>>", font=self.font, fill=(120, 128, 140))
+        d.text((x, y0 + 11), ">>>", font=self.font, fill=(130, 130, 130))
         x += self.font.getlength(">>>") + 14
         call = cue.call or f"{cue.symbol or 'main'}()"
         d.text((x, y0 + 11), call, font=self.font, fill=CALLOUT)
         status = f"● running · {self.fps} fps"
         d.text((self.width - self.font.getlength(status) - self.pad_x, y0 + 11),
-               status, font=self.font, fill=DOT_GREEN)
+               status, font=self.font, fill=RUNNING_TEXT)
         d.line([(0, y0 + self.header_h - 1), (self.width, y0 + self.header_h - 1)],
-               fill=(28, 40, 40))
+               fill=(43, 43, 43))
 
         # code body
         gutter = 18 + int(font.getlength("0") * max(3, len(str(self._total))))
@@ -267,12 +265,9 @@ class CodePanel:
                 break
             y = self.body_top + row * self.line_h
             active = ln == cursor
-            in_symbol = start <= ln <= end
-            if in_symbol:
-                d.rectangle([0, y, self.width, y + self.line_h], fill=SYMBOL_BG)
             if active:
-                d.rectangle([0, y, self.width, y + self.line_h], fill=CURRENT_LINE)
-                d.rectangle([0, y, 3, y + self.line_h], fill=ACTIVE_BORDER)
+                d.rectangle([0, y, self.width, y + self.line_h - 1], fill=CURRENT_LINE)
+                d.rectangle([0, y, 3, y + self.line_h - 1], fill=ACTIVE_BORDER)
 
             num = f"{ln + 1:>4}"
             d.text((gutter - 10 - font.getlength(num), y + 4), num, font=font,

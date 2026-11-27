@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+from math import ceil, radians, tan
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -91,21 +92,64 @@ def mask_to_cells(
                         edge_scale=2.6)
 
 
+CHOSUN_OBLIQUE_DEGREES = 5.0
+
+
+def _line_geometry(text: str, font: ImageFont.FreeTypeFont, angle: float,
+                   margin: int) -> tuple[int, int, int, int, float, int]:
+    """Frame the sheared line without losing overhang or moving its baseline."""
+    asc, desc = font.getmetrics()
+    left, top, right, bottom = font.getbbox(text, anchor="ls")
+    above, below = max(asc, -top), max(desc, bottom)
+    slope = tan(radians(angle))
+    before = ceil(max(0.0, slope * below, -slope * above))
+    after = ceil(max(0.0, slope * above, -slope * below))
+    width = max(1, ceil(max(right, font.getlength(text))) - min(0, left))
+    return (width + 2 * margin + before + after, above + below + 2 * margin,
+            margin - min(0, left), above + margin, slope, before)
+
+
+@lru_cache(maxsize=16)
+def oblique_line(text: str, font: ImageFont.FreeTypeFont, angle: float,
+                 margin: int = 8) -> Image.Image:
+    """One oblique baseline. The upper strokes lean right; y never changes."""
+    width, height, x, baseline, slope, before = _line_geometry(
+        text, font, angle, margin)
+    img = Image.new("L", (width, height), 0)
+    ImageDraw.Draw(img).text((x, baseline), text, font=font, fill=255,
+                             anchor="ls")
+    if not slope:
+        return img
+    return img.transform(
+        img.size, Image.Transform.AFFINE,
+        (1.0, slope, -slope * baseline - before, 0.0, 1.0, 0.0),
+        resample=Image.Resampling.BICUBIC,
+    )
+
+
 class TextRaster:
     """Rasterises a string of text into glyph cells on a fine grid."""
 
     def __init__(self, grid: Grid, font_path: str, ramp: str = palette.RAMP_LYRIC,
-                 threshold: float = 0.06):
+                 threshold: float = 0.06, angle: float = CHOSUN_OBLIQUE_DEGREES):
         self.grid = grid
         self.font_path = str(font_path)
         self.ramp = ramp
         self.threshold = threshold
+        self.angle = angle
         self.cell_w = grid.atlas.cell_w
         self.cell_h = grid.atlas.cell_h
 
-    def measure(self, text: str, size: int) -> float:
-        return ImageFont.truetype(self.font_path, size).getlength(text)
+    @lru_cache(maxsize=64)
+    def _font(self, size: int) -> ImageFont.FreeTypeFont:
+        return ImageFont.truetype(self.font_path, size)
 
+    def measure(self, text: str, size: int) -> int:
+        font = self._font(size)
+        width = _line_geometry(text, font, self.angle, 8)[0]
+        return ceil(width / self.cell_w) * self.cell_w
+
+    @lru_cache(maxsize=512)
     def fit_size(self, text: str, max_width: int, start: int = 150,
                  min_size: int = 40) -> int:
         """Largest size at which `text` fits `max_width`."""
@@ -118,13 +162,13 @@ class TextRaster:
 
     @lru_cache(maxsize=512)
     def _raster(self, text: str, size: int, max_width: int):
-        font = ImageFont.truetype(self.font_path, size)
-        asc, desc = font.getmetrics()
-        width = min(int(max_width), int(font.getlength(text)) + 16)
-        height = asc + desc + 16
-        img = Image.new("L", (max(1, width), max(1, height)), 0)
-        ImageDraw.Draw(img).text((8, asc + 8), text, font=font, fill=255,
-                                 anchor="ls")
+        font = self._font(size)
+        img = oblique_line(text, font, self.angle)
+        if img.width > max_width:
+            # For unusually narrow custom frames, fit the whole line rather
+            # than slicing its newly slanted extremities off.
+            img = img.resize((max(1, max_width), img.height),
+                             Image.Resampling.LANCZOS)
         # thicken the strokes by half a cell before sampling: 조선굴림체 hairlines
         # are thinner than one cell, and a hairline would read as dashes
         img = img.filter(ImageFilter.MaxFilter(5))

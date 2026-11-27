@@ -4,7 +4,8 @@ Each block is one lyric card, and each card is placed on the LRC
 timestamp of the record: the file says when the line is sung, and
 the renderer starts the card a beat before it. The lines are short,
 four to six syllables, set large in ChosunGu and re-sampled onto a
-fine character grid, so the Hangul strokes become rows of block
+fine character grid after a five-degree oblique shear, so the strokes
+become rows of block
 shades that still read as letters. Every card has its own motion:
 gold glitter, a wave, sparkles or a rainbow.
 """
@@ -193,10 +194,16 @@ def _dy_fn(effect: str, t: float):
     return fn
 
 
+def _line_room(raster: TextRaster, width: int) -> int:
+    margin = min(SAFE, width // 4)
+    cell_w = raster.cell_w
+    return max(cell_w, (width - 2 * margin) // cell_w * cell_w)
+
+
 def layout(raster: TextRaster, lines: list[str], width: int,
            top_size: int = 120) -> int:
     """Pick one size so no line can reach the frame edge."""
-    room = width - 2 * SAFE
+    room = _line_room(raster, width)
     size = top_size
     for line in lines:
         size = min(size, raster.fit_size(line, room, top_size, 44))
@@ -230,7 +237,7 @@ def draw_block(frame: FloatFrame, grid: Grid, raster: TextRaster,
     total_h = 0
     for line in lines:
         cells, (cols, rows) = raster.rasterize(line, size=size,
-            max_width=frame.width)
+            max_width=_line_room(raster, frame.width))
         card.append((cells, cols * raster.cell_w, rows))
         total_h += rows * raster.cell_h + line_gap
     total_h -= line_gap
@@ -254,7 +261,7 @@ def draw_block(frame: FloatFrame, grid: Grid, raster: TextRaster,
 
     drawn = 0
     for i, (cells, w, rows) in enumerate(card):
-        x0 = max(SAFE, int(round((frame.width - w) * 0.5)))
+        x0 = int(round((frame.width - w) * 0.5))
         drawn += draw_cells(frame, grid, cells, x0, y, gain=1.0,
                             color_fn=colour, dy_fn=dy_fn,
                             reveal=reveals[i])
@@ -277,7 +284,7 @@ def draw_title(frame: FloatFrame, grid: Grid, raster: TextRaster,
     gap = 20
     for line in lines:
         cells, (cols, rows) = raster.rasterize(line, size=size,
-            max_width=frame.width)
+            max_width=_line_room(raster, frame.width))
         card.append((cells, cols * raster.cell_w, rows))
         total_h += rows * raster.cell_h + gap
     total_h -= gap
@@ -286,7 +293,7 @@ def draw_title(frame: FloatFrame, grid: Grid, raster: TextRaster,
                palette.GOLD, 0.13 * gain, 2.2)
     drawn = 0
     for cells, w, rows in card:
-        x0 = max(SAFE, int(round((frame.width - w) * 0.5)))
+        x0 = int(round((frame.width - w) * 0.5))
         drawn += draw_cells(frame, grid, cells, x0, y, gain=1.0,
                             color_fn=colour)
         y += rows * raster.cell_h + gap

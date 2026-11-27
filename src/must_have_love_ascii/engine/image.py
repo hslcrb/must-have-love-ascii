@@ -9,6 +9,7 @@ it in float means the blooms can clip only at the very end, in the tone mapper.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -49,6 +50,11 @@ class GlyphAtlas:
             self._cache[ch] = m
         return m
 
+    @lru_cache(maxsize=16)
+    def ramp_masks(self, ramp: str) -> np.ndarray:
+        """Cell-cropped atlas lookup for a whole density ramp."""
+        return np.stack([self.mask(c)[:, :self.cell_w] for c in ramp])
+
     # -- convenience -----------------------------------------------------
     def __call__(self, ch: str) -> np.ndarray:
         return self.mask(ch)
@@ -80,13 +86,26 @@ class Grid:
 class FloatFrame:
     """HDR float32 RGB canvas with additive glyph stamping."""
 
-    def __init__(self, width: int, height: int):
+    def __init__(self, width: int, height: int, *, glyph_grid: Grid | None = None):
         self.width = width
         self.height = height
         self.buf = np.zeros((height, width, 3), dtype=np.float32)
+        self._glyph_grid = glyph_grid
+        self._shapes = np.zeros_like(self.buf) if glyph_grid is not None else self.buf
 
     def clear(self) -> None:
         self.buf.fill(0.0)
+        if self._glyph_grid is not None:
+            self._shapes.fill(0.0)
+
+    def resolve_shapes(self) -> int:
+        """Composite pending shape coverage as printable ASCII glyphs."""
+        if self._glyph_grid is None:
+            return 0
+        layer, count = glyph_field(self._shapes, self._glyph_grid)
+        self.buf += layer
+        self._shapes.fill(0.0)
+        return count
 
     def stamp(self, mask: np.ndarray, x: int, y: int, color: RGB, gain: float = 1.0) -> None:
         if gain <= 0.0:
@@ -121,7 +140,7 @@ class FloatFrame:
         yy, xx = np.mgrid[y0c:y1c, x0c:x1c].astype(np.float32)
         d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
         a = np.clip((r - d) / max(soft, 1e-3), 0.0, 1.0)
-        self.buf[y0c:y1c, x0c:x1c] += a[:, :, None] * (as_rgb(color) * gain)
+        self._shapes[y0c:y1c, x0c:x1c] += a[:, :, None] * (as_rgb(color) * gain)
 
     def spot(self, cx: float, cy: float, rx: float, ry: float | None = None,
              color: RGB = (1.0, 1.0, 1.0), gain: float = 1.0,
@@ -140,7 +159,7 @@ class FloatFrame:
         yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
         d = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
         a = np.exp(-power * d)
-        self.buf[y0:y1, x0:x1] += a[:, :, None] * (as_rgb(color) * gain)
+        self._shapes[y0:y1, x0:x1] += a[:, :, None] * (as_rgb(color) * gain)
 
     def polygon(self, points, color: RGB, gain: float = 1.0,
                 outline: float = 0.0) -> None:
@@ -163,7 +182,7 @@ class FloatFrame:
         d.polygon(poly, fill=255)
         img = img.resize((x1 - x0, y1 - y0), Image.LANCZOS)
         mask = np.asarray(img, dtype=np.float32) / 255.0
-        self.buf[y0:y1, x0:x1] += mask[:, :, None] * (as_rgb(color) * gain)
+        self._shapes[y0:y1, x0:x1] += mask[:, :, None] * (as_rgb(color) * gain)
         if outline > 0:
             closed = points + [points[0]]
             for i in range(len(closed) - 1):
@@ -190,7 +209,7 @@ class FloatFrame:
             px, py = xx - (x0 + t * dx), yy - (y0 + t * dy)
         d = np.sqrt(px * px + py * py)
         a = np.clip((width * 0.5 + 1.0 - d) / 2.0, 0.0, 1.0)
-        self.buf[by0:by1, bx0:bx1] += a[:, :, None] * (as_rgb(color) * gain)
+        self._shapes[by0:by1, bx0:bx1] += a[:, :, None] * (as_rgb(color) * gain)
 
     # -- colour maths ----------------------------------------------------
     def add(self, other: np.ndarray, gain: float = 1.0) -> None:
@@ -210,3 +229,47 @@ class FloatFrame:
         x = 1.0 - np.exp(-x)  # soft shoulder
         x = np.clip(x, 0.0, 1.0) ** gamma
         return Image.fromarray((x * 255.0 + 0.5).astype(np.uint8), "RGB")
+
+
+SHAPE_ASCII = " .,:-+*#%@"
+SKY_ASCII = " .,:;~+*#"
+
+
+def glyph_field(
+    rgb: np.ndarray, grid: Grid, ramp: str = SHAPE_ASCII, *,
+    ceiling: float = 0.55, threshold: float = 0.004,
+    opacity: float = 1.0, edge_weight: float = 0.22,
+    sparse: bool = False,
+) -> tuple[np.ndarray, int]:
+    """Convert linear RGB coverage into a fixed grid of ASCII glyph masks.
+
+    The mean carries the colour; a little local peak energy preserves thin
+    strokes. Coverage is never composited directly. Padding is cropped after
+    rendering so odd frame sizes still have a usable last row and column.
+    """
+    h, w = rgb.shape[:2]
+    cw, ch = grid.atlas.cell_w, grid.atlas.cell_h
+    cols, rows = (w + cw - 1) // cw, (h + ch - 1) // ch
+    pad = np.zeros((rows * ch, cols * cw, 3), dtype=np.float32)
+    pad[:h, :w] = rgb
+    tiles = pad.reshape(rows, ch, cols, cw, 3)
+    mean = tiles.mean(axis=(1, 3))
+    if edge_weight:
+        peak = tiles.max(axis=(1, 3))
+        mean += (peak - mean) * edge_weight
+    power = mean.max(axis=-1)
+    levels = np.ceil(
+        (len(ramp) - 1) * np.sqrt(np.clip(power / ceiling, 0.0, 1.0))
+    ).astype(np.intp)
+    levels[power < threshold] = 0
+    if sparse:
+        # A time-independent screen-space phase avoids rows of identical
+        # dots and keeps the dimmest sky from sparkling every frame.
+        yy, xx = np.ogrid[:rows, :cols]
+        phase = ((xx * 101 + yy * 331 + xx * yy * 17) % 997) / 997.0
+        keep = np.clip(0.22 + power / ceiling * 1.55, 0.22, 1.0)
+        levels[phase > keep] = 0
+    masks = grid.atlas.ramp_masks(ramp)[levels]
+    pixels = masks[:, :, :, :, None] * (mean * opacity)[:, :, None, None, :]
+    out = pixels.transpose(0, 2, 1, 3, 4).reshape(pad.shape)
+    return out[:h, :w], int(np.count_nonzero(levels))
