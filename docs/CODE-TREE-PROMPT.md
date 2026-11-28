@@ -1,74 +1,74 @@
-# 코드트리 영상 제작 프롬프트
+# Code Tree Video Production Prompt
 
-이 Markdown 전체를 제작 에이전트에 넘긴다. 곡은 매번 새로 고르고, 화면의 위아래 구조는 그대로 쓴다. 작업을 기획서로 끝내지 말고, 가능한 환경에서는 실행 가능한 소스·스틸·영상까지 만든다.
+Give this entire Markdown file to the production agent. Choose a new song for each piece, but keep the two-part screen layout. When the tools are available, deliver runnable source, stills, and a rendered video, not just a production plan.
 
-## 1. 먼저 곡을 받는다
+## 1. Ask for the song first
 
-곡을 아직 받지 않았다면 이렇게 묻고 답을 기다려라.
+If the user has not supplied a song, ask and wait for their answer:
 
-> 어떤 곡으로 코드트리를 만들까요? 곡 제목과 가수(다른 버전이면 링크도)를 알려주세요. 보여줄 구간이나 가사를 주셔도 되고, 없으면 제가 하이라이트를 고를게요. 원하는 프로그래밍 언어와 글꼴이 있으면 함께 알려주세요.
+> What song should I turn into a Code Tree? Share the title and artist, plus a link if you want a particular version. You can specify a section or lyric passage, or I can choose the highlight. Let me know if you prefer a programming language or font.
 
-- 이미 주어진 내용은 다시 묻지 않는다. 동명곡·라이브·리믹스가 섞여 박자나 시각이 달라지는 경우에만 버전을 확인한다.
-- **곡 구간 우선순위**: 사용자가 찍은 시작·끝 시각이나 지정한 가사 부분 → 사용자가 지정한 절·후렴 → 확인 가능한 구간 중 가장 뚜렷한 하이라이트. 구간 길이를 맞추려고 사용자 지정 시작·끝을 임의로 자르지 않는다.
-- **언어**: 요청한 프로그래밍 언어를 그대로 쓴다. 목록에 없거나 낯선 언어라도 우선 시도한다. 미지정이면 Python. 해당 런타임에서 구현할 수 있는 역할을 설명하고, 인코더·폰트 래스터라이저 같은 보조 도구만 분리한다. 다른 언어로 몰래 대체하거나 하단에 실행되지 않는 장식용 코드를 띄우지 않는다.
-- **글꼴**: 요청이 없으면 조선굴림체(`ChosunGu.TTF`). 요청이 있으면 가사에 필요한 글리프를 갖춘 해당 글꼴을 사용한다. 대체가 필요하면 이름과 이유를 밝힌다.
-- **가사와 문서의 언어**: 가사는 원어와 줄 순서를 유지한다. UI·README의 언어는 사용자가 원하는 것으로 맞추고, 미지정이면 사용자와 같은 언어를 쓴다. 번역은 따로 요청된 경우 원문과 구분한다.
+- Do not ask for information the user already gave you. Confirm the recording only when a shared title, live performance, or remix could change the timing or meter.
+- **Section priority:** Use the user's timestamps or chosen lyric passage first, then their chosen verse or chorus, then the strongest highlight you can verify. Do not trim a user-specified range just to hit a default duration.
+- **Programming language:** Use the language the user requests, including languages not listed below. Default to Python when none is specified. Keep supporting tools such as the encoder or font rasterizer separate. If the requested runtime cannot perform a step on its own, explain the division of work. Never quietly swap languages or display decorative code unrelated to the renderer.
+- **Typeface:** Default to Chosun Gulim (`ChosunGu.TTF`). If the user selects another font, use it if it covers the required glyphs. Disclose any substitution by name and explain why it was needed.
+- **Content language:** Keep lyrics in their original language and line order. Use the user's preferred language for the on-screen interface and README, or match their conversation language if they did not specify one. Keep a requested translation separate from the original.
 
-## 2. 가사와 박자를 시간표로 고정한다
+## 2. Build the timeline from the lyrics and music
 
-1. 사용자 제공 가사·LRC·SRT 또는 이용이 허용된 자료를 우선한다. 가사를 공개 산출물에 담을 수 없다면 제목·구간·장면의 의미는 유지하고, 직접 만든 문구나 가사 없는 연출로 스틸을 낸다. 없는 가사를 지어내서 곡의 원문처럼 표시하지 않는다. 음원을 자동 수집하거나 저장소에 넣지 않는다.
-2. 권한이 있는 음원·시간표로 버전과 시작·끝을 대조한다. 음원이 없으면 확인 가능한 제공 자료의 시각만 확정하고, 나머지는 `추정` 또는 `미확인`으로 표시한다. 하이라이트를 직접 고른 경우 후렴·전환·가사 호흡 중 무엇을 기준으로 했는지 한 문장으로 설명한다.
-3. 큐마다 **원곡 시작 시각 / 영상 시작·끝 시각 / 가사 또는 무가사 / 상단 동작 / 하단 파일과 함수**를 기록한다. `영상 시각 = 원곡 시각 - 선택 구간 시작`. 원곡 01:46에서 시작한다면 영상 09.0초는 원곡 01:55.0에 대응한다. 오디오가 이미 잘린 파일인지도 확인해 오프셋을 두 번 빼지 않는다.
-4. 카드의 기준 등장 시점은 원본처럼 가사 진입 약 0.55초 전이다. 첫 프레임에 잘리는 큐는 0초에 맞추고, 너무 촘촘하면 곡의 실제 호흡에 맞춰 조정한다. 한 줄 등장 0.30초, 카드 페이드 0.22초는 출발값이다. 한글 한 줄은 보통 4~9음절, 다른 문자권은 실측한 폭과 어절로 줄을 나눈다. 가사 없는 간주에 앞선 가사를 억지로 남기지 말고 타이틀·정물·트리 동작으로 쉰다.
+1. Prefer user-provided lyrics, LRC/SRT files, or material you are allowed to use. If publication rights do not cover the lyrics, preserve the title, section, and mood using original copy or no lyrics. Never invent lyrics and present them as the song's words. Do not automatically acquire recordings or commit them to the repository.
+2. Use a permitted recording or timing sheet to check the version and in/out points. If no recording is available, confirm only what the available material supports and mark the rest as estimated or unverified. If you picked the highlight yourself, give one sentence explaining the choice: chorus, transition, or vocal phrasing.
+3. For every cue, record **song timestamp / video in and out / lyric or instrumental / action on stage / source file and function**. `Video time = song time - selected start time`. If the clip begins at 01:46 in the song, 9.0 seconds into the video is 01:55.0 in the song. Check whether supplied audio is already trimmed so you do not apply the offset twice.
+4. As a starting point, bring in each lyric card about 0.55 seconds before the vocal. Clamp the first card to frame zero; for closely spaced cues, follow the vocal phrasing. Start with a 0.30-second line entrance and a 0.22-second card fade. For Korean, aim for about 4–9 syllables per line. For other writing systems, use measured width and natural word breaks. During an instrumental passage, clear the previous lyric and give the space to a title, a still life, or movement in the tree.
 
-가사와 큐는 렌더 코드에서 분리한다. 원본과 호환되는 `PART <스타일> <mm:ss.cc> <최대 표시시간(초)>` + 다음 줄부터 표시 문구 형식이나, 같은 필드를 명시한 LRC/JSON을 사용한다. 커트 길이를 요청받지 않았으면 하이라이트에 자연스러운 길이를 선택한다. 40초는 원본의 길이지 모든 곡의 고정값이 아니다.
+Keep lyric and cue data separate from rendering code. Use the reference project's `PART <style> <mm:ss.cc> <maximum display time in seconds>` header followed by the display lines, or use LRC/JSON with equivalent fields. If the user does not specify a duration, let the highlight determine it. The reference runs 40 seconds; other songs need not.
 
-## 3. 모든 작품에 남길 화면 규격
+## 3. Keep this layout in every piece
 
-| 영역 | 1080 × 1920 기준 | 고정 규칙 |
+| Region | At 1080 × 1920 | Fixed rule |
 | --- | ---: | --- |
-| 위 · 코드트리 무대 | 1080 × 1215 | 트리가 주연. 글리프 입자, 곡에 맞춘 팔레트, 가사·간주 타이틀·크레디트. |
-| 아래 · 소스 편집기 | 1080 × 705 | 무채색. 실제 장면 소스, 경로·함수 이름, 줄 번호, 현재 줄 하나. |
+| Top: Code Tree stage | 1080 × 1215 | The tree leads. Use glyph particles, a song-specific palette, lyrics, instrumental titles, and credits. |
+| Bottom: source editor | 1080 × 705 | Grayscale only. Show the actual scene source, file and function names, line numbers, and exactly one highlighted line. |
 
-- 기본은 세로 9:16, 1080 × 1920, 30fps. 다른 해상도를 요구받아도 위아래 순서와 약 63:37의 분할을 유지한다. 가사·별·장식·카메라가 하단 경계를 넘지 않는다. 기준 해상도에서 좌우 안전 여백은 약 84px로 시작한다.
-- **위는 진짜 문자 아트.** 공간의 트리는 여러 높이의 가지와 원뿔 표면에 글리프를 배치해 yaw/pitch 회전, 원근투영, 깊이와 조명을 적용한다. 점·선·면과 마스크는 위치·깊이·색·농도를 정하는 입력까지만 허용한다. 선물·종·별·눈·오로라처럼 다른 소품도 최종 출력은 `.`, `:`, `+`, `*`, `#`, `@` 등 ASCII 글리프로만 찍는다. SVG, 그림 위에 얹은 글자 필터, 도형의 픽셀을 최종 이미지에 그대로 합성하는 방식으로 대신하지 않는다. 가사와 화면 UI는 언어에 맞게 읽히도록 예외로 둔다.
-- 문자 밀도는 셀 평균에 국소 밝기 일부를 더해 정한다. 얇은 모서리가 사라지지 않되 저명도 하늘은 덜 채운다. 배치는 고정 시드로 재현되고, 희박 패턴은 화면 좌표에 고정해 프레임마다 깜빡이지 않게 한다. 글리프 마스크를 캐시하고 발광을 가산 합성한 뒤 블룸과 톤매핑을 적용한다. 번짐으로 문자 윤곽과 가사 획이 뭉개지면 강도를 낮춘다.
-- **아래는 검정·검회색·흰색.** 배경 `#0f0f0f`, 현재 줄 `#282828`, 헤더·상태 바 `#161616`을 기준값으로 한다. 현재 줄의 왼쪽에 얇은 회색 표시를 두고, 문법 구분은 명도로만 한다. 상단의 언어색이 편집기에 내려오지 않게 한다. 함수 전체 강조나 초록 터미널 톤은 피한다.
-- 하단의 `파일명 >>> 함수명(…)` 헤더와 줄 번호는 **그 장면을 실제로 그린 소스**에서 가져온다. Python은 AST, 다른 언어는 공식 파서 또는 린터가 제공하는 소스 범위, 언어에 따라 검증 가능한 앵커와 줄 번호를 사용한다. 현재 줄은 큐의 진행도에 따라 순서대로 이동한다. 디버거의 실행 추적이라고 설명하지 않는다. 표시 파일은 원본 기준 한 줄 68자 안팎으로 쪼개고, 탭을 확장한 뒤 실제 고정폭 글리프 폭과 마지막 열을 검증한다. 잘라내는 대신 적절히 줄을 나누거나 안전 폭에 맞춰 축소한다.
+- Default to portrait 9:16, 1080 × 1920, at 30 fps. If another resolution is requested, retain the top/bottom order and roughly 63:37 split. Keep lyrics, props, and camera framing clear of the editor. Start with about 84 px of horizontal safe margin at the reference resolution.
+- **Draw the stage with actual characters.** Build the 3D tree by placing glyphs along branches and tapered surfaces, with yaw/pitch, perspective projection, depth, and lighting. Points, lines, shapes, and masks may compute placement, depth, color, or coverage. In the final stage, render props such as stars, bells, gifts, snow, and aurora using ASCII glyphs such as `.`, `:`, `+`, `*`, `#`, and `@`. Do not substitute SVG, a character filter laid over an illustration, or direct compositing of the original shape pixels. Lyrics and interface text may use the characters their languages require.
+- Compute glyph density from cell coverage with a contribution from local highlights. Preserve narrow outlines without overfilling a dark sky. Use a fixed seed for placements and anchor sparse patterns to screen coordinates so they do not flicker from frame to frame. Cache glyph masks, accumulate their light additively, then apply bloom and tone mapping. Reduce bloom if it obscures character edges or lyric strokes.
+- **Keep the editor black, charcoal, and white.** Start with `#0f0f0f` for the background, `#282828` for the current line, and `#161616` for the header and status bar. Put a thin gray tick at the left of the current line. Use brightness, not hue, to distinguish syntax. Keep stage colors out of the editor. Avoid a green terminal tint and full-function highlights.
+- Derive the `filename >>> function(…)` header and line numbers from **the source that renders the current scene**. Use the AST for Python; for other languages use parser or linter source ranges, or verifiable anchors and line numbers. Move the highlight through the function as the scene progresses. Do not call it a debugger trace. Aim for roughly 68 characters per displayed source line. Expand tabs and measure the actual monospace glyph width, including the last column. Wrap the real source or scale it to fit rather than clipping it.
 
-## 4. 곡의 무드에 언어의 색을 얹는다
+## 4. Let the song lead the palette
 
-아래는 시작점이다. **곡과 사용자 취향이 먼저**, 언어 팔레트는 위쪽 무대에서만 쓴다. 파이썬 작품이라고 모든 화면을 파랗게 칠하거나, 루비 작품이라고 편집기를 붉게 바꾸지 않는다.
+These palettes are starting points for the **upper stage only**. The song and the user's taste come first. A Python project need not turn blue, and a Ruby project should not turn the editor red.
 
-| 프로그래밍 언어 | 상단 팔레트 예시 | 연출 예시 |
+| Programming language | Example stage palette | Motion and texture |
 | --- | --- | --- |
-| Python | 범용. 짙은 남색·따뜻한 금빛, 또는 원곡에 맞는 임의의 조합 | 매끄러운 밀도 변화, 장면별 독립 함수 |
-| Ruby | 루비 레드·버건디·코랄, 따뜻한 앰버 포인트 | 보석처럼 짧게 반짝이는 오너먼트, 깊은 적색 그림자 |
-| JavaScript / TypeScript | 레몬 앰버 / 코발트·아이스 블루 | 박자에 맞춘 가랜드의 리듬, 튀지 않게 이어지는 전환 |
-| Rust / C·C++ | 구리·숯 / 철색·차가운 은빛 | 단단한 구조와 얇은 금속광, 빠르고 절제된 입자 |
-| Go / Kotlin / Swift | 시안·백색 / 보라·복숭아 / 오렌지·크림 | 각 곡과 언어에 어울리는 명암·속도·입자 크기 조합 |
+| Python | Versatile: deep navy and warm gold, or any palette that suits the song | Smooth shifts in density; independent scene functions |
+| Ruby | Ruby red, burgundy, coral, and warm amber accents | Brief gem-like flashes and rich red shadows |
+| JavaScript / TypeScript | Lemon amber / cobalt and ice blue | Beat-driven garlands with clean transitions |
+| Rust / C or C++ | Copper and charcoal / steel and cool silver | Crisp structures, metallic glints, restrained bursts of particles |
+| Go / Kotlin / Swift | Cyan and white / violet and peach / orange and cream | Adjust contrast, speed, and particle size to suit the song |
 
-표에 없으면 그 언어의 인상에서 주색 하나, 보조색 하나, 읽기용 밝은 색 하나를 골라 직접 설계한다. 장면의 시작·고조·쉼·마무리에는 같은 트리와 편집기 구조를 유지하고 소품·색·카메라·입자만 바꾼다. 원본의 선물이나 황금 종은 크리스마스 곡에는 어울리지만 모든 곡에 복사하지 않는다.
+For an unlisted language, choose a dominant hue, a companion hue, and a light tone for legibility. Keep the tree and editor in place through the opening, build, pause, and ending. Vary props, color, camera work, and particles. Gifts and gold bells suit the reference Christmas song; they are not mandatory.
 
-## 5. 글꼴·저장소·출력
+## 5. Fonts, project structure, and outputs
 
-- 원본 조선굴림체는 로컬 `fonts/`에 두고 렌더 시 네트워크를 호출하지 않는다. 이미 동봉된 원본을 쓰거나 공식 출처·배포 조건을 확인하고 고지를 구분한다. 사용자 추가 글꼴은 폴더 안의 TTF/OTF/TTC만 이름으로 고르게 하고, 지정 파일이 없거나 필요한 글리프가 비면 명확히 알려라. 재배포 허용을 확인하지 못한 폰트는 결과물에 동봉하지 않는다.
-- 가사·간주 타이틀·크레디트는 선택한 얼굴로 래스터라이즈한다. 줄 자체를 회전하지 말고 각 줄 기준선 고정 상태에서 위쪽 획만 오른쪽으로 약 5° 수평 전단한다. 얇은 획을 반 셀 정도 보강한 뒤 문자 그리드로 샘플링한다. 기준선, 줄 간격, 기울인 뒤 생기는 돌출부, 마지막 글자까지 확인한다. 하단 편집기와 무대 입자의 고정폭 글꼴은 독립적이다.
-- CLI 진입점, 렌더 엔진, 장면 소스, 타임라인, 가사, 로컬 글꼴, 미리보기·개발기를 분리한다. 선택한 언어에 맞게 파일명과 패키징은 바꿔도 된다. README에는 설치, 스틸 1장, 구간 미리보기, 최종 렌더, 글꼴 선택 명령을 복사 실행 가능한 형태로 남긴다.
-- 먼저 첫 장면·가사·간주·전환·마지막 스틸을 뽑고 짧은 구간을 확인한 뒤 전체를 렌더한다. 기본 공개판은 H.264 MP4, 1080 × 1920, 30fps, CRF 18 상당, **오디오 트랙 없음**. 무음 PCM, 자동 합성음, 원곡을 몰래 넣는 방식은 쓰지 않는다. 사용자 요청과 사용 권한이 확인된 입력 오디오만 별도 출력으로 동기화한다. 원본 Python CLI를 재사용할 때는 `--mute`를 명시한다. 옵션이 없으면 원본은 합성음을 붙일 수 있다.
-- 정식 결과에는 실제 스틸 5~6장(각 영상·원곡 시각과 대체 텍스트), MP4, 누가 재현해도 같은 큐를 쓰는 장면 표, 실행법·출처·제한·시행착오를 담은 개발기를 포함한다. 도구가 없어 영상을 만들지 못했다면 생성된 것과 미생성 항목을 구분하고 실제 실행 명령을 남긴다.
+- Keep the original Chosun Gulim in a local `fonts/` directory. Do not fetch it during a render. Use an existing bundled original or confirm the official source and redistribution terms and keep its notice separate. Let users select local TTF, OTF, or TTC files by name. Report missing files or unsupported glyphs. Do not bundle a font unless redistribution is allowed.
+- Rasterize lyrics, instrumental titles, and credits with the selected face. Keep each baseline horizontal and apply about **5° of rightward horizontal shear** to the glyph image, not a rotation of the whole line. Reinforce thin strokes by about half a cell before sampling onto the glyph grid. Check the baseline, line spacing, sheared overhang, and last character. The editor and stage particles retain their separate monospace fonts.
+- Separate the CLI entry point, render engine, scene source, timeline, lyric data, local fonts, and preview/development docs. Adapt file names and packaging to the chosen language. Give copyable README commands for setup, one still, a short preview, a full render, and font selection.
+- Inspect stills from the opening, lyric card, instrumental, transition, and ending; then render a short preview before encoding the whole video. The default public output is H.264 MP4 at 1080 × 1920, 30 fps, about CRF 18, with **no audio track**. No silent PCM, automatic synthesized score, or unrequested recording. If the user asks for audio and supplies a permitted input, synchronize it in a separate output. When reusing the reference Python CLI, pass `--mute` explicitly; otherwise it may add a synthesized score.
+- Deliver 5–6 real stills with video and song times and alt text, the MP4, a reproducible cue table, and a development log covering commands, sources, limitations, and what changed after testing. If you cannot render the video, separate completed and missing outputs and provide the actual render command.
 
-## 6. 완료 전 체크
+## 6. Final checks
 
-- [ ] 곡·아티스트·버전·선택 구간·언어·글꼴이 확정됐고, 사용자가 지정한 가사/구간이 우선됐다.
-- [ ] 위에는 트리와 문자 장면, 아래에는 실제 소스가 있다. SVG나 원래 도형 픽셀이 글리프를 우회하지 않는다.
-- [ ] 스틸에서 한글/다른 언어의 글리프·기준선·안전 여백·코드 줄 폭·한 줄 강조를 읽을 수 있다.
-- [ ] 서로 다른 큐에서 하단의 파일·함수·줄이 상단 동작과 일치한다. 간주에는 불필요한 가사가 없다.
-- [ ] 영상 길이·해상도·프레임률·프레임 수·오디오 트랙 유무를 FFprobe 또는 동등한 검사로 확인했다. 테스트와 실제 렌더를 구분한다.
-- [ ] 원곡·폰트·가사·소스의 출처와 공개 범위를 확인했다. 새 공개나 릴리즈는 요청받은 경우에만 한다.
+- [ ] The song, artist, version, section, programming language, and font are settled. The user's lyric passage or time range took precedence.
+- [ ] The tree and glyph scenery are above; the real scene source is below. No SVG or original shape pixels bypass the glyph renderer.
+- [ ] Stills confirm glyph coverage, horizontal baselines, safe margins, code width, and the single highlighted line.
+- [ ] The file, function, and line track the stage action across multiple cues. Instrumental passages carry no stray lyrics.
+- [ ] FFprobe or an equivalent check confirms duration, dimensions, frame rate, frame count, and audio track presence or absence. Report test results separately from actual renders.
+- [ ] Sources and publication rights for music, lyrics, fonts, and code are checked. Publish or create releases only when requested.
 
-### 참고한 원본
+### Reference project
 
-- [Must Have Love ASCII 개발기](https://github.com/hslcrb/must-have-love-ascii/blob/main/docs/DEVLOG.md)
-- [원본 CLI와 글꼴 선택법](https://github.com/hslcrb/must-have-love-ascii/blob/main/docs/CLI.md)
-- [원본 무음 렌더와 스틸컷](https://github.com/hslcrb/must-have-love-ascii)
+- [Must Have Love ASCII development log](https://github.com/hslcrb/must-have-love-ascii/blob/main/docs/DEVLOG.md)
+- [Reference CLI and font selection](https://github.com/hslcrb/must-have-love-ascii/blob/main/docs/CLI.md)
+- [Reference silent video and stills](https://github.com/hslcrb/must-have-love-ascii)
