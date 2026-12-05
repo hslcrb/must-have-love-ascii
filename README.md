@@ -133,6 +133,8 @@ python3 main.py --font "My Korean Font.ttc" --still 15.2 --out output/lyrics-pre
 
 가사·간주 타이틀·크레디트에만 적용됩니다. 기존 5° 기울임은 유지되고, 하단 코드 패널의 글꼴은 바뀌지 않아요. [전체 CLI 옵션, 여섯 스틸과 구간 렌더, 폰트 오류 해결 →](docs/CLI.md)
 
+통합 개발기 문서를 빌드할 때 전역 `tsc`가 없다면 `npx -p typescript@5.8.3 tsc`로 대체하여 기존 컴파일 옵션을 그대로 전달할 수 있습니다. 문서 빌드가 끝나면 로컬 브라우저에서 `docs/history/dist/index.html`을 직접 열어 결과를 확인하세요.
+
 ## 폴더 구조
 
 ```
