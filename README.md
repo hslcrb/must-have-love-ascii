@@ -14,7 +14,7 @@
 | **로열 골드 트리 · 20.50초** | **간주 타이틀 · 27.50초** | **마지막 후렴 · 35.40초** |
 | ![눈 아래 금빛과 에메랄드로 빛나는 문자 트리](docs/preview/04_royal_gold_tree.webp) | ![간주에 등장하는 MUST HAVE LOVE 두 줄 타이틀](docs/preview/05_title_break.webp) | ![마지막 후렴의 영어 가사와 무채색 코드 패널](docs/preview/06_last_couple.webp) |
 
-[개발기](docs/DEVLOG.md) · [6컷 한눈에 보기](docs/preview/character-cut.jpg) · [가사 확대](docs/preview/oblique-glyph-detail.jpg)
+[개발기](docs/DEVLOG.md) · [한·영·일 통합 개발기](docs/history/integrated.md) · [6컷 한눈에 보기](docs/preview/character-cut.jpg) · [가사 확대](docs/preview/oblique-glyph-detail.jpg)
 
 ---
 
